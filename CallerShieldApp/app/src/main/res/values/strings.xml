@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">CallerShieldApp</string>
+    <string name="notification_incoming_call_title">Входящий звонок</string>
+    <string name="notification_incoming_call_text">Входящий звонок от %s</string>
+    <string name="unknown_number">Неизвестный номер</string>
+    <string name="notification_channel_calls_name">Звонки</string>
+    <string name="notification_channel_calls_description">Уведомления о входящих звонках</string>
+    <string name="test_notification_button">Показать тестовое уведомление</string>
+    <string name="notification_action_check">Проверить</string>
+    <string name="settings_telegram_title">Настройки Telegram-бота</string>
+    <string name="settings_bot_token_hint">Токен бота (от @BotFather)</string>
+    <string name="settings_chat_id_hint">Chat ID</string>
+    <string name="settings_save">Сохранить</string>
+    <string name="last_bot_result_title">Последний ответ бота</string>
+    <string name="last_bot_result_empty">—</string>
+    <string name="request_history_title">История запросов к боту</string>
+    <string name="request_history_response">Ответ: %s</string>
+    <string name="unknown_number_skip_message">Номер неизвестен, запрос не отправлен</string>
+</resources>

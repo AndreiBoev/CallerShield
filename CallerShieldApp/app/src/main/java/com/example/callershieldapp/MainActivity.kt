@@ -1,0 +1,187 @@
+package com.example.callershieldapp
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.example.callershieldapp.ui.theme.CallerShieldAppTheme
+
+class MainActivity : ComponentActivity() {
+
+    private val requestPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        requestNeededPermissions()
+        setContent {
+            CallerShieldAppTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    MainScreen(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun requestNeededPermissions() {
+        val permissions = mutableListOf<String>()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            permissions.add(Manifest.permission.READ_PHONE_STATE)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (permissions.isNotEmpty()) {
+            requestPermissions.launch(permissions.toTypedArray())
+        }
+    }
+}
+
+@Composable
+fun MainScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var botToken by remember { mutableStateOf("") }
+    var chatId by remember { mutableStateOf("") }
+    var lastBotResult by remember { mutableStateOf("") }
+    var requestHistory by remember { mutableStateOf<List<TelegramConfig.RequestEntry>>(emptyList()) }
+
+    fun refreshHistory() {
+        requestHistory = TelegramConfig.getHistory(context)
+        lastBotResult = TelegramConfig.getLastResult(context)
+    }
+
+    LaunchedEffect(Unit) {
+        botToken = TelegramConfig.getBotToken(context)
+        chatId = TelegramConfig.getChatId(context)
+        refreshHistory()
+    }
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            refreshHistory()
+        }
+    }
+
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text(
+            text = context.getString(R.string.settings_telegram_title),
+            style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+        )
+        OutlinedTextField(
+            value = botToken,
+            onValueChange = { botToken = it },
+            label = { Text(context.getString(R.string.settings_bot_token_hint)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+        )
+        OutlinedTextField(
+            value = chatId,
+            onValueChange = { chatId = it },
+            label = { Text(context.getString(R.string.settings_chat_id_hint)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Button(
+            onClick = {
+                TelegramConfig.save(context, botToken, chatId)
+            },
+            modifier = Modifier.align(Alignment.End)
+        ) {
+            Text(context.getString(R.string.settings_save))
+        }
+        Spacer(modifier = Modifier.padding(8.dp))
+        Text(
+            text = context.getString(R.string.last_bot_result_title),
+            style = androidx.compose.material3.MaterialTheme.typography.titleSmall
+        )
+        Text(
+            text = lastBotResult.ifBlank { context.getString(R.string.last_bot_result_empty) },
+            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+        )
+        Spacer(modifier = Modifier.padding(8.dp))
+        Text(
+            text = context.getString(R.string.request_history_title),
+            style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+        )
+        if (requestHistory.isEmpty()) {
+            Text(
+                text = context.getString(R.string.last_bot_result_empty),
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.sizeIn(maxHeight = 400.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(requestHistory) { entry ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors()
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            Text(
+                                text = entry.link,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                            )
+                            Spacer(modifier = Modifier.padding(4.dp))
+                            Text(
+                                text = context.getString(R.string.request_history_response, entry.response),
+                                style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
