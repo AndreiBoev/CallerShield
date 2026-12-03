@@ -8,13 +8,15 @@ import org.json.JSONObject
 private const val PREFS_NAME = "telegram_bot_prefs"
 private const val KEY_BOT_TOKEN = "bot_token"
 private const val KEY_CHAT_ID = "chat_id"
+private const val KEY_BOT_USERNAME = "bot_username"
 private const val KEY_LAST_RESULT = "last_bot_result"
 private const val KEY_REQUEST_HISTORY = "request_history"
 private const val MAX_HISTORY_SIZE = 100
 
 /**
  * Настройки Telegram-бота. Хранятся в SharedPreferences.
- * Токен — от [@BotFather](https://t.me/BotFather), Chat ID — от [@userinfobot](https://t.me/userinfobot) или из getUpdates бота.
+ * Токен — от OSINT-бота ([@InformationSherlock_bot](https://t.me/InformationSherlock_bot)).
+ * Chat ID — от [@userinfobot](https://t.me/userinfobot) (для справки; проверка открывает чат с ботом).
  */
 object TelegramConfig {
 
@@ -27,11 +29,26 @@ object TelegramConfig {
     fun getChatId(context: Context): String =
         prefs(context).getString(KEY_CHAT_ID, "") ?: ""
 
-    fun save(context: Context, botToken: String, chatId: String) {
+    fun getBotUsername(context: Context): String =
+        prefs(context).getString(KEY_BOT_USERNAME, "") ?: ""
+
+    fun saveBotUsername(context: Context, username: String) {
         prefs(context).edit()
-            .putString(KEY_BOT_TOKEN, botToken.trim())
-            .putString(KEY_CHAT_ID, chatId.trim())
+            .putString(KEY_BOT_USERNAME, username.trim().removePrefix("@"))
             .apply()
+    }
+
+    fun save(context: Context, botToken: String, chatId: String) {
+        val trimmedToken = botToken.trim()
+        val previousToken = getBotToken(context)
+        val editor = prefs(context).edit()
+            .putString(KEY_BOT_TOKEN, trimmedToken)
+            .putString(KEY_CHAT_ID, chatId.trim())
+        // Смена токена — сбрасываем кэш username, чтобы заново вызвать getMe
+        if (trimmedToken != previousToken) {
+            editor.remove(KEY_BOT_USERNAME)
+        }
+        editor.apply()
     }
 
     fun getLastResult(context: Context): String =

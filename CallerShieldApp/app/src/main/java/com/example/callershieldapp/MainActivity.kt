@@ -1,6 +1,8 @@
 package com.example.callershieldapp
 
 import android.Manifest
+import android.app.role.RoleManager
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -49,17 +51,23 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { }
 
+    private val requestCallScreeningRole = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestNeededPermissions()
+        maybeRequestCallScreeningRole()
         setContent {
             CallerShieldAppTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     MainScreen(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(innerPadding)
+                            .padding(innerPadding),
+                        onRequestCallScreening = { maybeRequestCallScreeningRole(force = true) }
                     )
                 }
             }
@@ -83,30 +91,63 @@ class MainActivity : ComponentActivity() {
             requestPermissions.launch(permissions.toTypedArray())
         }
     }
+
+    private fun maybeRequestCallScreeningRole(force: Boolean = false) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val roleManager = getSystemService(RoleManager::class.java) ?: return
+        if (!roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) return
+        if (!force && roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)) return
+        requestCallScreeningRole.launch(
+            roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
+        )
+    }
+}
+
+private fun hasPermission(context: Context, permission: String): Boolean =
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+private fun hasCallScreeningRole(context: Context): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+    val roleManager = context.getSystemService(RoleManager::class.java) ?: return false
+    return roleManager.isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
 }
 
 @Composable
-fun MainScreen(modifier: Modifier = Modifier) {
+fun MainScreen(
+    modifier: Modifier = Modifier,
+    onRequestCallScreening: () -> Unit = {}
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var botToken by remember { mutableStateOf("") }
     var chatId by remember { mutableStateOf("") }
     var lastBotResult by remember { mutableStateOf("") }
     var requestHistory by remember { mutableStateOf<List<TelegramConfig.RequestEntry>>(emptyList()) }
+    var callLogGranted by remember { mutableStateOf(false) }
+    var phoneStateGranted by remember { mutableStateOf(false) }
+    var callScreeningEnabled by remember { mutableStateOf(false) }
 
     fun refreshHistory() {
         requestHistory = TelegramConfig.getHistory(context)
         lastBotResult = TelegramConfig.getLastResult(context)
     }
 
+    fun refreshPermissions() {
+        callLogGranted = hasPermission(context, Manifest.permission.READ_CALL_LOG)
+        phoneStateGranted = hasPermission(context, Manifest.permission.READ_PHONE_STATE)
+        callScreeningEnabled = hasCallScreeningRole(context)
+    }
+
     LaunchedEffect(Unit) {
         botToken = TelegramConfig.getBotToken(context)
         chatId = TelegramConfig.getChatId(context)
         refreshHistory()
+        refreshPermissions()
     }
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             refreshHistory()
+            refreshPermissions()
         }
     }
 
@@ -116,6 +157,32 @@ fun MainScreen(modifier: Modifier = Modifier) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Text(
+            text = context.getString(R.string.permissions_status_title),
+            style = androidx.compose.material3.MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = context.getString(
+                R.string.permissions_status_body,
+                if (phoneStateGranted) "✓" else "✗",
+                if (callLogGranted) "✓" else "✗",
+                if (callScreeningEnabled) "✓" else "✗"
+            ),
+            style = androidx.compose.material3.MaterialTheme.typography.bodyMedium
+        )
+        if (!callScreeningEnabled) {
+            Text(
+                text = context.getString(R.string.call_screening_explanation),
+                style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+            )
+            Button(
+                onClick = onRequestCallScreening,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(context.getString(R.string.enable_call_screening_button))
+            }
+        }
+
         Text(
             text = context.getString(R.string.settings_telegram_title),
             style = androidx.compose.material3.MaterialTheme.typography.titleMedium
@@ -142,6 +209,25 @@ fun MainScreen(modifier: Modifier = Modifier) {
             modifier = Modifier.align(Alignment.End)
         ) {
             Text(context.getString(R.string.settings_save))
+        }
+        Button(
+            onClick = {
+                CallReceiver.showTestNotification(context)
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(context.getString(R.string.test_notification_button))
+        }
+        Button(
+            onClick = {
+                TelegramSender.sendIncomingNumber(context, "+79991234567") { msg ->
+                    lastBotResult = msg
+                    refreshHistory()
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(context.getString(R.string.test_check_button))
         }
         Spacer(modifier = Modifier.padding(8.dp))
         Text(
