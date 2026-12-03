@@ -19,6 +19,8 @@ class CallReceiver : BroadcastReceiver() {
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
         if (state != TelephonyManager.EXTRA_STATE_RINGING) return
 
+        // На части устройств первый RINGING приходит без номера, второй — с номером.
+        // Один и тот же NOTIFICATION_ID обновляет уведомление, когда номер появится.
         val phoneNumber = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
         showIncomingCallNotification(context, phoneNumber)
     }
