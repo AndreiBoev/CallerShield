@@ -17,14 +17,42 @@ class CheckActionActivity : Activity() {
         val raw = intent.getStringExtra(CallReceiver.EXTRA_PHONE_NUMBER).orEmpty()
         val phoneNumber = IncomingNumberStore.resolve(this, raw).orEmpty()
         Log.i(TAG, "onCreate raw='$raw' resolved='$phoneNumber'")
-        TelegramSender.sendIncomingNumber(this, phoneNumber) { message ->
-            runOnUiThread {
-                if (message.isNotBlank()) {
-                    Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
-                }
-                finish()
+
+        if (TelegramConfig.hasOsintBotConfigured(this)) {
+            val toastMessage = when (val result = TelegramBotBridge.checkNumber(this, phoneNumber)) {
+                is TelegramBotBridge.CheckDispatchResult.SentViaRemoteInput ->
+                    getString(R.string.osint_bot_sent_via_notification_toast, result.phone)
+                is TelegramBotBridge.CheckDispatchResult.OpenedTelegramChat ->
+                    getString(R.string.osint_bot_copied_toast, result.phone, result.botUsername)
+                is TelegramBotBridge.CheckDispatchResult.MissingConfig -> result.message
+                is TelegramBotBridge.CheckDispatchResult.UnknownNumber -> result.message
+                is TelegramBotBridge.CheckDispatchResult.Error -> result.message
             }
+            if (toastMessage.isNotBlank()) {
+                Toast.makeText(applicationContext, toastMessage, Toast.LENGTH_LONG).show()
+            }
+            finish()
+            return
         }
+
+        if (TelegramConfig.getBotToken(this).isNotBlank() && TelegramConfig.getChatId(this).isNotBlank()) {
+            TelegramSender.sendIncomingNumber(this, phoneNumber) { message ->
+                runOnUiThread {
+                    if (message.isNotBlank()) {
+                        Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+                    }
+                    finish()
+                }
+            }
+            return
+        }
+
+        Toast.makeText(
+            applicationContext,
+            getString(R.string.osint_bot_missing_message),
+            Toast.LENGTH_LONG
+        ).show()
+        finish()
     }
 
     companion object {
