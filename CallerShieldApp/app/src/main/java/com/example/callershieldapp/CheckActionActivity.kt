@@ -17,14 +17,43 @@ class CheckActionActivity : Activity() {
         val raw = intent.getStringExtra(CallReceiver.EXTRA_PHONE_NUMBER).orEmpty()
         val phoneNumber = IncomingNumberStore.resolve(this, raw).orEmpty()
         Log.i(TAG, "onCreate raw='$raw' resolved='$phoneNumber'")
-        TelegramSender.sendIncomingNumber(this, phoneNumber) { message ->
-            runOnUiThread {
-                if (message.isNotBlank()) {
-                    Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+
+        if (TelegramConfig.hasServerConfigured(this)) {
+            Toast.makeText(
+                applicationContext,
+                getString(R.string.server_lookup_started_toast),
+                Toast.LENGTH_SHORT
+            ).show()
+            ServerClient.lookupNumber(this, phoneNumber) { result ->
+                val message = when (result) {
+                    is ServerProtocol.LookupResult.Success ->
+                        getString(R.string.server_lookup_done_toast, result.phone.ifBlank { phoneNumber })
+                    is ServerProtocol.LookupResult.Failure -> result.message
                 }
+                Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
                 finish()
             }
+            return
         }
+
+        if (TelegramConfig.getBotToken(this).isNotBlank() && TelegramConfig.getChatId(this).isNotBlank()) {
+            TelegramSender.sendIncomingNumber(this, phoneNumber) { message ->
+                runOnUiThread {
+                    if (message.isNotBlank()) {
+                        Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+                    }
+                    finish()
+                }
+            }
+            return
+        }
+
+        Toast.makeText(
+            applicationContext,
+            getString(R.string.server_url_missing_message),
+            Toast.LENGTH_LONG
+        ).show()
+        finish()
     }
 
     companion object {

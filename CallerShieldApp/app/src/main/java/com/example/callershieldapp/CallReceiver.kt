@@ -18,6 +18,10 @@ class CallReceiver : BroadcastReceiver() {
         if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
 
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
+        if (state == TelephonyManager.EXTRA_STATE_IDLE) {
+            IncomingCallCoordinator.onCallEnded()
+            return
+        }
         if (state != TelephonyManager.EXTRA_STATE_RINGING) return
 
         // Первый RINGING часто без номера; второй — с номером (нужен READ_CALL_LOG).
@@ -31,7 +35,7 @@ class CallReceiver : BroadcastReceiver() {
             }
             return
         }
-        showIncomingCallNotification(context, resolved)
+        IncomingCallCoordinator.onIncomingCall(context, resolved)
     }
 
     private fun createNotificationChannel(context: Context) {
