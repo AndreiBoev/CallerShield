@@ -1,0 +1,28 @@
+# Secrets and local environment configs
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Android / Gradle local artifacts
+CallerShieldApp/local.properties
+CallerShieldApp/.gradle/
+CallerShieldApp/build/
+CallerShieldApp/app/build/
+CallerShieldApp/.idea/
+
+# Python server virtual environment, Telegram Web session, caches
+server/.venv/
+server/.telegram_profile/
+server/__pycache__/
+server/**/__pycache__/
+server/.pytest_cache/
+*.pyc
+
+# Local design tooling & OS files
+.impeccable/
+.DS_Store
+Thumbs.db

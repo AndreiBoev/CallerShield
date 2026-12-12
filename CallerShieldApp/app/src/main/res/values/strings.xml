@@ -5,23 +5,40 @@
     <string name="unknown_number">Неизвестный номер</string>
     <string name="notification_channel_calls_name">Звонки</string>
     <string name="notification_channel_calls_description">Уведомления о входящих звонках</string>
-    <string name="test_notification_button">Показать тестовое уведомление</string>
-    <string name="test_check_button">Проверить тестовый номер</string>
     <string name="notification_action_check">Проверить</string>
-    <string name="settings_telegram_title">Настройки Telegram-бота</string>
-    <string name="settings_bot_token_hint">Токен бота</string>
-    <string name="settings_chat_id_hint">Chat ID (куда слать номер)</string>
-    <string name="settings_save">Сохранить</string>
-    <string name="last_bot_result_title">Последний ответ бота</string>
-    <string name="last_bot_result_empty">—</string>
-    <string name="request_history_title">История запросов к боту</string>
-    <string name="request_history_response">Ответ: %s</string>
-    <string name="unknown_number_skip_message">Номер неизвестен, запрос не отправлен. Включите «Фильтрацию звонков» и разрешение «Журнал вызовов».</string>
+    <string name="unknown_number_skip_message">Номер неизвестен, запрос не отправлен. Включите фильтрацию звонков и разрешение на журнал вызовов.</string>
     <string name="notification_enable_call_screening_hint">Чтобы видеть номер, включите фильтрацию звонков в приложении</string>
-    <string name="permissions_status_title">Доступ к номеру звонящего</string>
-    <string name="permissions_status_body">Телефон: %1$s\nЖурнал вызовов: %2$s\nФильтрация звонков: %3$s</string>
-    <string name="call_screening_explanation">Без роли «Фильтрация звонков» Android часто скрывает номер (показывает «Неизвестный номер»). Нажмите кнопку ниже и разрешите CallerShield.</string>
-    <string name="enable_call_screening_button">Включить фильтрацию звонков</string>
+    <string name="notification_channel_osint_name">Ответы OSINT-сервера</string>
+    <string name="notification_channel_osint_description">Результаты проверки номеров, полученные от веб-сервера</string>
+    <string name="osint_result_notification_title">%1$s · %2$s</string>
+
+    <string name="server_health_checking">Проверка соединения…</string>
+    <string name="server_health_ok">Сервер доступен · режим: %1$s · Telegram Web: %2$s · бот по умолчанию: @%3$s</string>
+    <string name="server_health_logged_in_yes">авторизован</string>
+    <string name="server_health_logged_in_no">требуется --login</string>
+    <string name="server_saved_toast">Настройки сохранены</string>
+    <string name="server_url_missing_message">Укажите URL веб-сервера (или токен и Chat ID Bot API) в настройках</string>
+    <string name="server_lookup_started_toast">Запрос отправлен на сервер…</string>
+    <string name="server_lookup_done_toast">Отчёт по %1$s получен</string>
     <string name="bot_credentials_missing_message">Укажите токен бота и Chat ID в настройках</string>
-    <string name="bot_token_missing_message">Укажите токен бота в настройках</string>
+
+    <string name="risk_high_label">Высокий интерес</string>
+    <string name="risk_caution_label">Внимание</string>
+    <string name="risk_low_label">Определён</string>
+    <string name="risk_unknown_label">Нет данных</string>
+
+    <string name="overlay_badge_checking">Проверяем…</string>
+    <string name="overlay_badge_manual">Входящий звонок</string>
+    <string name="overlay_badge_error">Ошибка</string>
+    <string name="overlay_badge_high_interest">Интерес · %1$d</string>
+    <string name="overlay_badge_caution_interest">Запросы · %1$d</string>
+    <string name="overlay_loading_message">Запрашиваем досье на сервере…</string>
+    <string name="overlay_manual_hint">Автопроверка отключена. Нажмите, чтобы запросить данные о номере.</string>
+    <string name="overlay_check_now_button">Проверить номер</string>
+    <string name="overlay_unknown_caller_name">Неизвестный абонент</string>
+    <string name="overlay_expand_button">Подробнее</string>
+    <string name="overlay_collapse_button">Свернуть</string>
+    <string name="overlay_open_app_button">В приложение</string>
+    <string name="overlay_retry_button">Повторить</string>
+    <string name="overlay_close_cd">Закрыть окно</string>
 </resources>

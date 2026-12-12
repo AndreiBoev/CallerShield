@@ -15,8 +15,7 @@ class ShieldCallScreeningService : CallScreeningService() {
         val number = handle?.schemeSpecificPart
         Log.i(TAG, "onScreenCall number=${number ?: "<null>"}")
         if (!number.isNullOrBlank() && number.any { it.isDigit() }) {
-            IncomingNumberStore.save(this, number)
-            CallReceiver.showIncomingCallNotification(this, number)
+            IncomingCallCoordinator.onIncomingCall(this, number)
         }
         // Не блокируем звонок — только читаем номер для проверки
         val response = CallResponse.Builder()
