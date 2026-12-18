@@ -3,34 +3,24 @@ package com.example.callershieldapp
 import android.Manifest
 import android.app.role.RoleManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.List
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,13 +29,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.example.callershieldapp.ui.screens.HistoryScreen
 import com.example.callershieldapp.ui.screens.ProtectionScreen
 import com.example.callershieldapp.ui.screens.SettingsScreen
 import com.example.callershieldapp.ui.theme.CallerShieldAppTheme
@@ -70,8 +59,7 @@ class MainActivity : ComponentActivity() {
             CallerShieldAppTheme {
                 CallerShieldAppRoot(
                     onRequestRuntimePermissions = { requestNeededPermissions() },
-                    onRequestCallScreening = { maybeRequestCallScreeningRole(force = true) },
-                    onRequestOverlayPermission = { openOverlayPermissionSettings() }
+                    onRequestCallScreening = { maybeRequestCallScreeningRole(force = true) }
                 )
             }
         }
@@ -81,9 +69,6 @@ class MainActivity : ComponentActivity() {
         val permissions = mutableListOf<String>()
         if (!hasPermission(this, Manifest.permission.READ_PHONE_STATE)) {
             permissions.add(Manifest.permission.READ_PHONE_STATE)
-        }
-        if (!hasPermission(this, Manifest.permission.READ_CALL_LOG)) {
-            permissions.add(Manifest.permission.READ_CALL_LOG)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !hasPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -104,20 +89,6 @@ class MainActivity : ComponentActivity() {
             roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING)
         )
     }
-
-    private fun openOverlayPermissionSettings() {
-        val intent = Intent(
-            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            Uri.parse("package:$packageName")
-        )
-        startActivity(intent)
-    }
-}
-
-private enum class AppTab(val label: String, val icon: ImageVector) {
-    PROTECTION("Защита", Icons.Rounded.Home),
-    HISTORY("История", Icons.AutoMirrored.Rounded.List),
-    SETTINGS("Настройки", Icons.Rounded.Settings)
 }
 
 private fun hasPermission(context: Context, permission: String): Boolean =
@@ -139,30 +110,19 @@ private fun hasCallScreeningRole(context: Context): Boolean {
 @Composable
 fun CallerShieldAppRoot(
     onRequestRuntimePermissions: () -> Unit,
-    onRequestCallScreening: () -> Unit,
-    onRequestOverlayPermission: () -> Unit
+    onRequestCallScreening: () -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    var currentTab by remember { mutableStateOf(AppTab.PROTECTION) }
     var activeBot by remember { mutableStateOf("") }
-    var autoLookupOnCall by remember { mutableStateOf(true) }
-    var overlayEnabled by remember { mutableStateOf(true) }
-    var botToken by remember { mutableStateOf("") }
-    var chatId by remember { mutableStateOf("") }
     val sessionReady by TelegramUserClient.isReady.collectAsState()
 
-    var lastBotResult by remember { mutableStateOf("") }
-    var requestHistory by remember { mutableStateOf<List<TelegramConfig.RequestEntry>>(emptyList()) }
-
     var phoneStateGranted by remember { mutableStateOf(false) }
-    var callLogGranted by remember { mutableStateOf(false) }
     var notificationsGranted by remember { mutableStateOf(true) }
     var callScreeningGranted by remember { mutableStateOf(false) }
-    var overlayPermissionGranted by remember { mutableStateOf(false) }
 
     var isManualLookupInProgress by remember { mutableStateOf(false) }
 
@@ -174,20 +134,12 @@ fun CallerShieldAppRoot(
 
     fun refreshConfigAndHistory() {
         activeBot = TelegramConfig.getUserBotUsername(context)
-        autoLookupOnCall = TelegramConfig.isAutoLookupOnCallEnabled(context)
-        overlayEnabled = TelegramConfig.isOverlayEnabled(context)
-        botToken = TelegramConfig.getBotToken(context)
-        chatId = TelegramConfig.getChatId(context)
-        requestHistory = TelegramConfig.getHistory(context)
-        lastBotResult = TelegramConfig.getLastResult(context)
     }
 
     fun refreshPermissions() {
         phoneStateGranted = hasPermission(context, Manifest.permission.READ_PHONE_STATE)
-        callLogGranted = hasPermission(context, Manifest.permission.READ_CALL_LOG)
         notificationsGranted = hasNotificationsPermission(context)
         callScreeningGranted = hasCallScreeningRole(context)
-        overlayPermissionGranted = CallerOverlayController.canDrawOverlays(context)
     }
 
     LaunchedEffect(Unit) {
@@ -204,63 +156,36 @@ fun CallerShieldAppRoot(
         }
     }
 
-    DisposableEffect(Unit) {
-        val listener = {
-            requestHistory = TelegramConfig.getHistory(context)
-            lastBotResult = TelegramConfig.getLastResult(context)
-        }
-        TelegramConfig.addChangeListener(listener)
-        onDispose { TelegramConfig.removeChangeListener(listener) }
-    }
-
-    BackHandler(enabled = currentTab != AppTab.PROTECTION) {
-        currentTab = AppTab.PROTECTION
-    }
-
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface
-            ) {
-                AppTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentTab == tab,
-                        onClick = { currentTab = tab },
-                        icon = { Icon(imageVector = tab.icon, contentDescription = null) },
-                        label = { Text(tab.label) }
-                    )
-                }
-            }
-        }
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            when (currentTab) {
-                AppTab.PROTECTION -> ProtectionScreen(
+            ProtectionScreen(
                     callReady = phoneStateGranted && callScreeningGranted,
-                    overlayReady = overlayPermissionGranted,
+                    notificationsReady = notificationsGranted,
                     sessionReady = sessionReady,
                     activeBot = activeBot,
                     isManualLookupInProgress = isManualLookupInProgress,
-                    latestEntry = requestHistory.firstOrNull(),
-                    lastBotResult = lastBotResult,
                     onFixPermissions = {
-                        if (!overlayPermissionGranted) {
-                            onRequestOverlayPermission()
+                        if (!notificationsGranted || !phoneStateGranted) {
+                            onRequestRuntimePermissions()
                         } else {
-                            currentTab = AppTab.SETTINGS
+                            onRequestCallScreening()
                         }
                     },
                     onSimulateIncomingCall = { rawPhone ->
-                        if (!overlayPermissionGranted) {
-                            showMessage("Разрешите показ поверх других окон для поп-апа")
-                            onRequestOverlayPermission()
+                        if (!notificationsGranted) {
+                            showMessage("Разрешите уведомления, чтобы увидеть карточку звонка")
+                            onRequestRuntimePermissions()
                         } else {
                             val targetPhone = PhoneNumbers.normalize(rawPhone)
                                 .ifBlank { "+79991234567" }
@@ -279,64 +204,19 @@ fun CallerShieldAppRoot(
                                 }
                                 showMessage(msg)
                             }
-                        } else if (TelegramConfig.getBotToken(context).isNotBlank() &&
-                            TelegramConfig.getChatId(context).isNotBlank()
-                        ) {
-                            isManualLookupInProgress = true
-                            TelegramSender.sendIncomingNumber(context, rawPhone) { msg ->
-                                isManualLookupInProgress = false
-                                showMessage(msg)
-                            }
                         } else {
                             showMessage(context.getString(R.string.user_session_missing_message))
-                            currentTab = AppTab.SETTINGS
                         }
-                    },
-                    onCopiedReport = { showMessage("Отчёт скопирован") }
-                )
-
-                AppTab.HISTORY -> HistoryScreen(
-                    entries = requestHistory,
-                    onClearHistory = {
-                        TelegramConfig.clearHistory(context)
-                        showMessage("История очищена")
-                    },
-                    onGoToProtection = { currentTab = AppTab.PROTECTION },
-                    onCopiedReport = { showMessage("Отчёт скопирован") }
-                )
-
-                AppTab.SETTINGS -> SettingsScreen(
-                    autoLookupOnCall = autoLookupOnCall,
-                    overlayEnabled = overlayEnabled,
-                    botToken = botToken,
-                    chatId = chatId,
-                    phoneStateGranted = phoneStateGranted,
-                    callLogGranted = callLogGranted,
-                    notificationsGranted = notificationsGranted,
-                    callScreeningGranted = callScreeningGranted,
-                    overlayPermissionGranted = overlayPermissionGranted,
-                    onAutoLookupChange = { enabled ->
-                        TelegramConfig.setAutoLookupOnCallEnabled(context, enabled)
-                        autoLookupOnCall = enabled
-                    },
-                    onOverlayEnabledChange = { enabled ->
-                        TelegramConfig.setOverlayEnabled(context, enabled)
-                        overlayEnabled = enabled
-                    },
-                    onSaveLegacyBotApi = { token, cId ->
-                        TelegramConfig.save(context, token, cId)
-                        refreshConfigAndHistory()
-                        showMessage(context.getString(R.string.settings_saved_toast))
-                    },
-                    onRequestRuntimePermissions = onRequestRuntimePermissions,
-                    onRequestCallScreening = onRequestCallScreening,
-                    onRequestOverlayPermission = onRequestOverlayPermission,
-                    onShowTestNotification = {
-                        CallReceiver.showTestNotification(context)
-                        showMessage("Тестовое уведомление показано")
                     }
                 )
-            }
+
+            SettingsScreen(
+                    phoneStateGranted = phoneStateGranted,
+                    notificationsGranted = notificationsGranted,
+                    callScreeningGranted = callScreeningGranted,
+                    onRequestRuntimePermissions = onRequestRuntimePermissions,
+                    onRequestCallScreening = onRequestCallScreening
+                )
         }
     }
 }

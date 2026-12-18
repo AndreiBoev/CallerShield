@@ -19,19 +19,19 @@ class CallReceiver : BroadcastReceiver() {
 
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
         if (state == TelephonyManager.EXTRA_STATE_IDLE) {
-            IncomingCallCoordinator.onCallEnded()
+            cancelIncomingCallNotification(context)
             return
         }
         if (state != TelephonyManager.EXTRA_STATE_RINGING) return
 
-        // Первый RINGING часто без номера; второй — с номером (нужен READ_CALL_LOG).
+        // На Android 10+ номер в этом событии пустой. Его приносит CallScreeningService.
         val fromExtra = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)
         Log.i(TAG, "RINGING EXTRA_INCOMING_NUMBER=${fromExtra ?: "<null>"}")
         val resolved = IncomingNumberStore.resolve(context, fromExtra)
         if (resolved.isNullOrBlank()) {
             // Не затираем уведомление с уже известным номером пустым «Неизвестный»
             if (IncomingNumberStore.getRecent(context).isNullOrBlank()) {
-                showIncomingCallNotification(context, null)
+                showIncomingCallNotification(context, null, ongoing = true)
             }
             return
         }
@@ -62,7 +62,15 @@ class CallReceiver : BroadcastReceiver() {
         const val ACTION_CHECK = "com.example.callershieldapp.ACTION_CHECK"
         const val EXTRA_PHONE_NUMBER = "phone_number"
 
-        fun showIncomingCallNotification(context: Context, phoneNumber: String?) {
+        fun cancelIncomingCallNotification(context: Context) {
+            NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        }
+
+        fun showIncomingCallNotification(
+            context: Context,
+            phoneNumber: String?,
+            ongoing: Boolean
+        ) {
             val receiver = CallReceiver()
             receiver.createNotificationChannel(context)
 
@@ -95,7 +103,9 @@ class CallReceiver : BroadcastReceiver() {
                 )
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setAutoCancel(true)
+                .setOngoing(ongoing)
+                .setAutoCancel(!ongoing)
+                .setOnlyAlertOnce(true)
                 .addAction(
                     android.R.drawable.ic_menu_search,
                     context.getString(R.string.notification_action_check),
@@ -109,14 +119,5 @@ class CallReceiver : BroadcastReceiver() {
             }
         }
 
-        fun onCheckClicked(context: Context, phoneNumber: String?) {
-            val resolved = IncomingNumberStore.resolve(context, phoneNumber)
-            TelegramSender.sendIncomingNumber(context, resolved.orEmpty())
-        }
-
-        fun showTestNotification(context: Context) {
-            IncomingNumberStore.save(context, "+79991234567")
-            showIncomingCallNotification(context, "+7 999 123-45-67")
-        }
     }
 }

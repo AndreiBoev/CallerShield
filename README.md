@@ -3,7 +3,7 @@
 **CallerShield** — нативное Android-приложение (Jetpack Compose + Material Design 3) для идентификации неизвестных входящих звонков и оценки риска в реальном времени.
 
 - **Пользователь:** владелец Android-смартфона, которому нужно за 2–5 секунд во время входящего вызова понять, кто звонит (имя/ФИО, оператор, регион, теги из телефонных книг, счётчик интереса), и при необходимости просмотреть историю проверок позже.
-- **Основной сценарий:** при входящем вызове `ShieldCallScreeningService` / `CallReceiver` передают номер в `IncomingCallCoordinator`. Приложение показывает плавающий поп-ап поверх экрана звонка (`CallerOverlayController` через `SYSTEM_ALERT_WINDOW`), от имени авторизованного аккаунта пишет номер OSINT-боту через TDLib (`TelegramUserClient`) и показывает досье прямо во время звонка, сохраняя карточку в локальной истории.
+- **Основной сценарий:** при входящем вызове `ShieldCallScreeningService` / `CallReceiver` передают номер в `IncomingCallCoordinator`. Приложение показывает уведомление с кнопкой «Проверить». По нажатию номер уходит OSINT-боту через TDLib (`TelegramUserClient`). Когда звонок заканчивается, уведомление исчезает.
 
 ## Структура репозитория
 
@@ -51,14 +51,12 @@ cd CallerShieldApp
 .\gradlew.bat assembleDebug
 adb install -r app\build\outputs\apk\debug\app-debug.apk
 adb shell pm grant com.example.callershieldapp android.permission.READ_PHONE_STATE
-adb shell pm grant com.example.callershieldapp android.permission.READ_CALL_LOG
 adb shell pm grant com.example.callershieldapp android.permission.POST_NOTIFICATIONS
-adb shell appops set com.example.callershieldapp SYSTEM_ALERT_WINDOW allow
 adb shell am start -n com.example.callershieldapp/.MainActivity
 ```
 
 - В **Настройках** укажите свой `api_id`, `api_hash` и username OSINT-бота, затем войдите по номеру и коду из Telegram. Ключи в код не зашиты.
-- Нажмите **«Тест поп-апа звонка»** на вкладке **Защита** — поверх экрана появится плавающая карточка. Досье придёт, когда сессия авторизована и бот ответит.
+- Нажмите **«Тест уведомления»** на главном экране — в шторке появится карточка с кнопкой «Проверить». Досье придёт после нажатия, когда сессия авторизована и бот ответит.
 
 ### Шаг 2. Запуск автоматических тестов
 
@@ -81,7 +79,6 @@ cd CallerShieldApp
 
 - **Ветка:** `feature/tdlib-user-session`. Запрос идёт с телефона через пользовательскую сессию TDLib.
 - **Ограничения:**
-  1. На Android 13+ при установке APK вручную для части системных разрешений может потребоваться «Разрешить ограниченные настройки» в карточке приложения; на эмуляторе `SYSTEM_ALERT_WINDOW` удобно выдаётся через `appops`.
+  1. На Android 13+ при установке APK вручную для части системных разрешений может потребоваться «Разрешить ограниченные настройки» в карточке приложения.
   2. Нужны собственные `api_id` и `api_hash` с my.telegram.org и вход по номеру и коду. Сессия хранится в `filesDir/tdlib`.
-  3. На Android-эмуляторе входящий GSM-звонок через `adb emu gsm call` не всегда пробрасывается в `CallScreeningService` из-за отсутствия активной SIM/телефонии образа, поэтому сценарий оверлея дополнительно проверяется кнопкой **«Тест поп-апа звонка»**.
-  4. Резервный режим личного Bot API (в разделе «Дополнительно» в настройках) опирается на открытые справочники DEF/MNP и не возвращает ФИО без подключённого OSINT-бота.
+  3. На Android-эмуляторе входящий GSM-звонок через `adb emu gsm call` не всегда пробрасывается в `CallScreeningService` из-за отсутствия активной SIM/телефонии образа, поэтому уведомление дополнительно проверяется кнопкой **«Тест уведомления»**.

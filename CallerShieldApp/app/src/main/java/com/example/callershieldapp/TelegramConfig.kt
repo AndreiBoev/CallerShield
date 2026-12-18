@@ -9,23 +9,16 @@ import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArraySet
 
 private const val PREFS_NAME = "telegram_bot_prefs"
-private const val KEY_BOT_TOKEN = "bot_token"
-private const val KEY_CHAT_ID = "chat_id"
-private const val KEY_BOT_USERNAME = "bot_username"
 private const val KEY_USER_API_ID = "user_api_id"
 private const val KEY_USER_API_HASH = "user_api_hash"
 private const val KEY_USER_PHONE = "user_phone"
 private const val KEY_USER_BOT = "user_bot_username"
-private const val KEY_AUTO_LOOKUP_ON_CALL = "auto_lookup_on_call"
-private const val KEY_OVERLAY_ENABLED = "overlay_enabled"
 private const val KEY_LAST_RESULT = "last_bot_result"
 private const val KEY_REQUEST_HISTORY = "request_history"
 private const val MAX_HISTORY_SIZE = 100
 
 /**
- * Настройки Telegram-бота. Хранятся в SharedPreferences.
- * Токен — от OSINT-бота ([@InformationSherlock_bot](https://t.me/InformationSherlock_bot)).
- * Chat ID — от [@userinfobot](https://t.me/userinfobot) (для справки; проверка открывает чат с ботом).
+ * Локальные настройки сессии и история проверок. Хранятся в SharedPreferences.
  */
 object TelegramConfig {
 
@@ -80,48 +73,6 @@ object TelegramConfig {
             .putString(KEY_USER_BOT, botUsername.trim().removePrefix("@"))
             .apply()
         notifyChanged()
-    }
-
-    fun isAutoLookupOnCallEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_AUTO_LOOKUP_ON_CALL, true)
-
-    fun setAutoLookupOnCallEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_AUTO_LOOKUP_ON_CALL, enabled).apply()
-    }
-
-    fun isOverlayEnabled(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_OVERLAY_ENABLED, true)
-
-    fun setOverlayEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_OVERLAY_ENABLED, enabled).apply()
-    }
-
-    fun getBotToken(context: Context): String =
-        prefs(context).getString(KEY_BOT_TOKEN, "") ?: ""
-
-    fun getChatId(context: Context): String =
-        prefs(context).getString(KEY_CHAT_ID, "") ?: ""
-
-    fun getBotUsername(context: Context): String =
-        prefs(context).getString(KEY_BOT_USERNAME, "") ?: ""
-
-    fun saveBotUsername(context: Context, username: String) {
-        prefs(context).edit()
-            .putString(KEY_BOT_USERNAME, username.trim().removePrefix("@"))
-            .apply()
-    }
-
-    fun save(context: Context, botToken: String, chatId: String) {
-        val trimmedToken = botToken.trim()
-        val previousToken = getBotToken(context)
-        val editor = prefs(context).edit()
-            .putString(KEY_BOT_TOKEN, trimmedToken)
-            .putString(KEY_CHAT_ID, chatId.trim())
-        // Смена токена — сбрасываем кэш username, чтобы заново вызвать getMe
-        if (trimmedToken != previousToken) {
-            editor.remove(KEY_BOT_USERNAME)
-        }
-        editor.apply()
     }
 
     fun getLastResult(context: Context): String =

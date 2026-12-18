@@ -31,22 +31,13 @@ Implemented in [Type.kt](CallerShieldApp/app/src/main/java/com/example/callershi
 
 Implemented in [MainActivity.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/MainActivity.kt) and [CallerShieldComponents.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/components/CallerShieldComponents.kt):
 
-- **3-Tab Material 3 `NavigationBar`:**
-  1. **Защита** ([ProtectionScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/ProtectionScreen.kt)): `SignalChainCard`, conditional permission alert banner, primary CTA «Тест поп-апа звонка», quick manual number lookup card, and latest `ParsedDossierCard`.
-  2. **История** ([HistoryScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/HistoryScreen.kt)): Real-time search across phone numbers, names, and phonebook tags; clear-history confirmation dialog; scrollable `LazyColumn` of `ParsedDossierCard`s opening `DossierDetailSheet` (`ModalBottomSheet`).
-  3. **Настройки** ([SettingsScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/SettingsScreen.kt)): Floating overlay & auto-lookup switches, TDLib `api_id` / `api_hash`, phone-code login and bot username, 5 aligned `PermissionStatusRow`s, and a collapsible «Дополнительно» section for the legacy Bot API DEF/MNP fallback.
+- **Single screen:** status, quick lookup, and settings scroll together. [ProtectionScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/ProtectionScreen.kt) has `SignalChainCard`, a permission alert, «Тест уведомления», and manual lookup. [SettingsScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/SettingsScreen.kt) continues on the same page with TDLib login and permission rows.
 - **Signature Move (`SignalChainCard`):** Deep petrol-slate header card featuring a bespoke Canvas `ShieldMark` and a 3-node live signal chain (**Звонок → Сессия → Бот**) with fixed-width status cells and semantic status dots.
-- **System Integration:** Edge-to-edge layout (`enableEdgeToEdge()`), `SnackbarHost` for transient feedback, and `BackHandler` returning from `История`/`Настройки` to `Защита`.
+- **System Integration:** Edge-to-edge layout (`enableEdgeToEdge()`) and `SnackbarHost` for transient feedback.
 
-## 4. Floating Incoming-Call Overlay (`CallerOverlayController`)
+## 4. Incoming-call notification
 
-Implemented in [CallerOverlayController.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/CallerOverlayController.kt) and [IncomingCallCoordinator.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/IncomingCallCoordinator.kt):
+Implemented in [CallReceiver.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/CallReceiver.kt) and [IncomingCallCoordinator.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/IncomingCallCoordinator.kt):
 
-- Attached directly via `WindowManager` (`TYPE_APPLICATION_OVERLAY` / `FLAG_NOT_FOCUSABLE`) at `y = 156dp` below top heads-up call notifications, leaving bottom Answer/Decline dialer buttons unobstructed.
-- Vertical drag gesture on the dark slate header lets the user reposition the card at any height; in-place state updates preserve that position.
-- Supports 4 states:
-  1. **Loading:** Pretty monospace phone number + tinted spinner + «Проверяем…» badge.
-  2. **Manual Prompt** (when auto-lookup toggle is OFF): Number + «Проверить номер» button.
-  3. **Dossier Result:** Risk badge, primary name, formatted phone, `carrier · region · age/DOB`, up to 3 phonebook tag chips + `+N` overflow badge, «Подробнее / Свернуть» inline scrollable raw report, and «В приложение» button.
-  4. **Error:** Concise recovery message + «Повторить» button.
-- Touch targets on dismiss (`48x48dp`) and action buttons (`minHeight = 48dp`) follow Android accessibility guidelines.
+- One high-priority notification while the phone is ringing, with a single «Проверить» action.
+- The notification stays until the call ends, then `CallReceiver` cancels it.

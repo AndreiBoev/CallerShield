@@ -36,18 +36,6 @@ class CheckActionActivity : Activity() {
             return
         }
 
-        if (TelegramConfig.getBotToken(this).isNotBlank() && TelegramConfig.getChatId(this).isNotBlank()) {
-            TelegramSender.sendIncomingNumber(this, phoneNumber) { message ->
-                runOnUiThread {
-                    if (message.isNotBlank()) {
-                        Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
-                    }
-                    finish()
-                }
-            }
-            return
-        }
-
         Toast.makeText(
             applicationContext,
             getString(R.string.user_session_missing_message),

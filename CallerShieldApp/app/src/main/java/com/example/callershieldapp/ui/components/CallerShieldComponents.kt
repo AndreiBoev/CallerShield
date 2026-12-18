@@ -1,7 +1,5 @@
 package com.example.callershieldapp.ui.components
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -10,8 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,23 +16,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,17 +39,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.callershieldapp.OsintReportParser
-import com.example.callershieldapp.R
-import com.example.callershieldapp.ui.theme.DataMonoStyle
 import com.example.callershieldapp.ui.theme.LocalSemanticColors
-import com.example.callershieldapp.ui.theme.PhoneMonoStyle
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 enum class SignalNodeState {
     READY,
@@ -112,15 +95,15 @@ fun ShieldMark(
 @Composable
 fun SignalChainCard(
     callReady: Boolean,
-    overlayReady: Boolean,
+    notificationsReady: Boolean,
     sessionReady: Boolean,
     activeBot: String,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalSemanticColors.current
-    val allReady = callReady && overlayReady && sessionReady && activeBot.isNotBlank()
+    val allReady = callReady && notificationsReady && sessionReady && activeBot.isNotBlank()
 
-    val callState = if (callReady && overlayReady) SignalNodeState.READY else SignalNodeState.WARN
+    val callState = if (callReady && notificationsReady) SignalNodeState.READY else SignalNodeState.WARN
     val sessionState = if (sessionReady) SignalNodeState.READY else SignalNodeState.WARN
     val botState = when {
         sessionReady && activeBot.isNotBlank() -> SignalNodeState.READY
@@ -172,7 +155,7 @@ fun SignalChainCard(
             ) {
                 SignalNodeCell(
                     label = "Звонок",
-                    detail = if (overlayReady) "Поп-ап" else "Без поп-апа",
+                    detail = if (notificationsReady) "Уведомление" else "Нет доступа",
                     state = callState,
                     modifier = Modifier.weight(1f)
                 )
@@ -266,325 +249,6 @@ private fun SignalConnector(active: Boolean) {
 }
 
 @Composable
-fun RiskBadge(
-    riskLevel: OsintReportParser.RiskLevel,
-    interestCount: Int?
-) {
-    val sem = LocalSemanticColors.current
-    val context = LocalContext.current
-
-    val (label, bg, fg) = when (riskLevel) {
-        OsintReportParser.RiskLevel.HIGH -> Triple(
-            interestCount?.let { context.getString(R.string.overlay_badge_high_interest, it) }
-                ?: context.getString(R.string.risk_high_label),
-            sem.dangerContainer,
-            sem.onDangerContainer
-        )
-        OsintReportParser.RiskLevel.CAUTION -> Triple(
-            interestCount?.let { context.getString(R.string.overlay_badge_caution_interest, it) }
-                ?: context.getString(R.string.risk_caution_label),
-            sem.warningContainer,
-            sem.onWarningContainer
-        )
-        OsintReportParser.RiskLevel.LOW -> Triple(
-            context.getString(R.string.risk_low_label),
-            sem.safeContainer,
-            sem.onSafeContainer
-        )
-        OsintReportParser.RiskLevel.UNKNOWN -> Triple(
-            context.getString(R.string.risk_unknown_label),
-            MaterialTheme.colorScheme.surfaceVariant,
-            MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = bg,
-        contentColor = fg
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun ParsedDossierCard(
-    report: OsintReportParser.ParsedCallerReport,
-    sourceLabel: String = "",
-    timestampMs: Long = 0L,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val primaryTitle = report.displayName?.takeIf { it.isNotBlank() }
-        ?: report.carrier?.takeIf { it.isNotBlank() }
-        ?: report.phone.ifBlank { "Неизвестный номер" }
-
-    val metaLine = listOfNotNull(
-        report.carrier?.takeIf { it.isNotBlank() && it != primaryTitle },
-        report.region?.takeIf { it.isNotBlank() },
-        report.ageOrDob?.takeIf { it.isNotBlank() }
-    ).joinToString(" · ")
-
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RiskBadge(
-                    riskLevel = report.riskLevel,
-                    interestCount = report.interestCount
-                )
-                if (timestampMs > 0L) {
-                    Text(
-                        text = formatTimestamp(timestampMs),
-                        style = DataMonoStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = primaryTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (report.phone.isNotBlank() && report.phone != primaryTitle) {
-                    Text(
-                        text = report.phone,
-                        style = PhoneMonoStyle,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            if (metaLine.isNotBlank()) {
-                Text(
-                    text = metaLine,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (report.phonebookTags.isNotEmpty()) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    report.phonebookTags.take(4).forEach { tag ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
-                        ) {
-                            Text(
-                                text = tag,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    report.extraNamesCount?.takeIf { it > 0 }?.let { extra ->
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = "+$extra",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-                }
-            } else if (report.summaryPairs.isEmpty() && report.rawText.isNotBlank()) {
-                Text(
-                    text = report.rawText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (sourceLabel.isNotBlank()) {
-                Text(
-                    text = sourceLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DossierDetailSheet(
-    report: OsintReportParser.ParsedCallerReport,
-    sourceLabel: String,
-    onDismiss: () -> Unit,
-    onCopied: () -> Unit
-) {
-    val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RiskBadge(
-                    riskLevel = report.riskLevel,
-                    interestCount = report.interestCount
-                )
-                if (sourceLabel.isNotBlank()) {
-                    Text(
-                        text = sourceLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Text(
-                text = report.displayName?.takeIf { it.isNotBlank() }
-                    ?: report.phone.ifBlank { "Отчёт по номеру" },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            if (report.phone.isNotBlank()) {
-                Text(
-                    text = report.phone,
-                    style = PhoneMonoStyle,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
-            if (report.summaryPairs.isNotEmpty()) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    report.summaryPairs.forEach { (key, value) ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Text(
-                                text = key,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.width(116.dp)
-                            )
-                            Text(
-                                text = value,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (report.rawText.isNotBlank()) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Text(
-                    text = "Полный текст ответа",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = report.rawText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp)
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text("Закрыть")
-                }
-                Button(
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        clipboard?.setPrimaryClip(ClipData.newPlainText("CallerShield report", report.rawText))
-                        onCopied()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text("Скопировать")
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun PermissionStatusRow(
     title: String,
     subtitle: String,
@@ -638,9 +302,4 @@ fun PermissionStatusRow(
             }
         }
     }
-}
-
-private fun formatTimestamp(ts: Long): String {
-    if (ts <= 0L) return ""
-    return SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(Date(ts))
 }

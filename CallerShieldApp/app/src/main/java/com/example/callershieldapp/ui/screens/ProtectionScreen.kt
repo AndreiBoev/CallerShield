@@ -6,17 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Search
@@ -40,56 +37,37 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.callershieldapp.OsintReportParser
-import com.example.callershieldapp.TelegramConfig
-import com.example.callershieldapp.ui.components.DossierDetailSheet
-import com.example.callershieldapp.ui.components.ParsedDossierCard
 import com.example.callershieldapp.ui.components.SignalChainCard
 import com.example.callershieldapp.ui.theme.LocalSemanticColors
 
 @Composable
 fun ProtectionScreen(
     callReady: Boolean,
-    overlayReady: Boolean,
+    notificationsReady: Boolean,
     sessionReady: Boolean,
     activeBot: String,
     isManualLookupInProgress: Boolean,
-    latestEntry: TelegramConfig.RequestEntry?,
-    lastBotResult: String,
     onFixPermissions: () -> Unit,
     onSimulateIncomingCall: (String) -> Unit,
     onManualLookup: (String) -> Unit,
-    onCopiedReport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalSemanticColors.current
     val keyboard = LocalSoftwareKeyboardController.current
     var phoneInput by remember { mutableStateOf("+79991234567") }
-    var showDetailSheet by remember { mutableStateOf(false) }
-
-    val latestReport = remember(latestEntry, lastBotResult) {
-        when {
-            latestEntry != null -> OsintReportParser.parse(latestEntry.phone, latestEntry.response)
-            lastBotResult.isNotBlank() -> OsintReportParser.parse("", lastBotResult)
-            else -> null
-        }
-    }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SignalChainCard(
             callReady = callReady,
-            overlayReady = overlayReady,
+            notificationsReady = notificationsReady,
             sessionReady = sessionReady,
             activeBot = activeBot
         )
 
-        if (!callReady || !overlayReady) {
+        if (!callReady || !notificationsReady) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -108,18 +86,18 @@ fun ProtectionScreen(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = if (!overlayReady) {
-                                "Нужно разрешение «Поверх других окон»"
+                            text = if (!notificationsReady) {
+                                "Нужны уведомления"
                             } else {
                                 "Не все разрешения звонков активны"
                             },
                             style = MaterialTheme.typography.titleSmall
                         )
                         Text(
-                            text = if (!overlayReady) {
-                                "Без него поп-ап не появится поверх входящего звонка"
+                            text = if (!notificationsReady) {
+                                "Без них карточка звонка с кнопкой «Проверить» не появится"
                             } else {
-                                "Включите чтение звонков и фильтрацию в настройках"
+                                "Включите состояние телефона и фильтрацию звонков"
                             },
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -148,7 +126,7 @@ fun ProtectionScreen(
                 modifier = Modifier.size(19.dp)
             )
             Spacer(Modifier.width(8.dp))
-            Text("Тест поп-апа звонка")
+            Text("Тест уведомления")
         }
 
         Surface(
@@ -214,53 +192,5 @@ fun ProtectionScreen(
                 }
             }
         }
-
-        Text(
-            text = "Последняя проверка",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 4.dp)
-        )
-
-        if (latestReport != null) {
-            ParsedDossierCard(
-                report = latestReport,
-                sourceLabel = latestEntry?.link.orEmpty(),
-                timestampMs = latestEntry?.timestampMs ?: 0L,
-                onClick = { showDetailSheet = true }
-            )
-        } else {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Проверок ещё не было",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Нажмите «Тест поп-апа звонка» или проверьте номер вручную, чтобы увидеть структурированное досье.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-
-    if (showDetailSheet && latestReport != null) {
-        DossierDetailSheet(
-            report = latestReport,
-            sourceLabel = latestEntry?.link.orEmpty(),
-            onDismiss = { showDetailSheet = false },
-            onCopied = onCopiedReport
-        )
     }
 }

@@ -4,8 +4,8 @@ import android.content.Context
 import android.util.Log
 
 /**
- * Координатор событий входящего звонка: дедупликация между CallScreeningService
- * и BroadcastReceiver, показ уведомления и запуск плавающего поп-апа с автопроверкой.
+ * Сводит события входящего звонка из CallScreeningService и BroadcastReceiver
+ * к одному уведомлению с кнопкой «Проверить».
  */
 object IncomingCallCoordinator {
 
@@ -22,7 +22,7 @@ object IncomingCallCoordinator {
         val appContext = context.applicationContext
         val normalized = PhoneNumbers.normalize(rawPhone.orEmpty())
         if (normalized.isBlank()) {
-            CallReceiver.showIncomingCallNotification(appContext, null)
+            CallReceiver.showIncomingCallNotification(appContext, null, ongoing = !force)
             return
         }
 
@@ -35,66 +35,10 @@ object IncomingCallCoordinator {
         lastHandledAtMs = now
 
         IncomingNumberStore.save(appContext, normalized)
-        CallReceiver.showIncomingCallNotification(appContext, normalized)
-
-        val overlayAllowed = TelegramConfig.isOverlayEnabled(appContext) &&
-            CallerOverlayController.canDrawOverlays(appContext)
-
-        if (!overlayAllowed) {
-            return
-        }
-
-        val autoLookup = TelegramConfig.isAutoLookupOnCallEnabled(appContext)
-        if (autoLookup) {
-            startLookupWithOverlay(appContext, normalized)
-        } else {
-            CallerOverlayController.showManualPrompt(appContext, normalized) {
-                startLookupWithOverlay(appContext, normalized)
-            }
-        }
+        CallReceiver.showIncomingCallNotification(appContext, normalized, ongoing = !force)
     }
 
     fun simulateIncomingCall(context: Context, phone: String = "+79991234567") {
         onIncomingCall(context, phone, force = true)
-    }
-
-    fun onCallEnded() {
-        CallerOverlayController.dismissIfStillTransient()
-    }
-
-    private fun startLookupWithOverlay(appContext: Context, normalizedPhone: String) {
-        if (TelegramConfig.hasUserSessionConfigured(appContext)) {
-            CallerOverlayController.showLoading(appContext, normalizedPhone)
-            TelegramUserClient.lookupNumber(appContext, normalizedPhone) { success, text ->
-                if (success) {
-                    val parsed = OsintReportParser.parse(normalizedPhone, text)
-                    CallerOverlayController.showResult(appContext, parsed)
-                } else {
-                    CallerOverlayController.showError(appContext, normalizedPhone, text) {
-                        startLookupWithOverlay(appContext, normalizedPhone)
-                    }
-                }
-            }
-            return
-        }
-
-        if (TelegramConfig.getBotToken(appContext).isNotBlank() &&
-            TelegramConfig.getChatId(appContext).isNotBlank()
-        ) {
-            CallerOverlayController.showLoading(appContext, normalizedPhone)
-            TelegramSender.sendIncomingNumber(appContext, normalizedPhone) { msg ->
-                val parsed = OsintReportParser.parse(normalizedPhone, msg)
-                CallerOverlayController.showResult(appContext, parsed)
-            }
-            return
-        }
-
-        CallerOverlayController.showError(
-            appContext,
-            normalizedPhone,
-            appContext.getString(R.string.user_session_missing_message)
-        ) {
-            startLookupWithOverlay(appContext, normalizedPhone)
-        }
     }
 }
