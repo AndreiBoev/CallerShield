@@ -1,10 +1,7 @@
 package com.example.callershieldapp.ui.components
 
-import android.content.Context
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -38,7 +33,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.callershieldapp.ui.theme.LocalSemanticColors
@@ -114,7 +108,7 @@ fun SignalChainCard(
     val statusText = when {
         allReady -> "Пост активен"
         !sessionReady -> "Требуется вход в Telegram"
-        activeBot.isBlank() -> "Укажите бота в настройках"
+        activeBot.isBlank() -> "Укажите username бота"
         else -> "Требуются разрешения"
     }
     val shieldAccent = if (allReady) sem.safeSignal else sem.warningSignal
@@ -173,7 +167,7 @@ fun SignalChainCard(
                 )
                 SignalNodeCell(
                     label = "Бот",
-                    detail = if (activeBot.isNotBlank()) "@$activeBot" else "По умолч.",
+                    detail = if (activeBot.isNotBlank()) "@$activeBot" else "Не указан",
                     state = botState,
                     modifier = Modifier.weight(1f)
                 )

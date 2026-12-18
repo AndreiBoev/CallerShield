@@ -131,7 +131,7 @@ fun CallerShieldAppRoot(
         }
     }
 
-    fun refreshConfigAndHistory() {
+    fun refreshAccount() {
         activeBot = TelegramConfig.getUserBotUsername(context)
     }
 
@@ -141,15 +141,9 @@ fun CallerShieldAppRoot(
         callScreeningGranted = hasCallScreeningRole(context)
     }
 
-    LaunchedEffect(Unit) {
-        refreshConfigAndHistory()
-        refreshPermissions()
-        TelegramUserClient.start(context)
-    }
-
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            refreshConfigAndHistory()
+            refreshAccount()
             refreshPermissions()
             TelegramUserClient.start(context)
         }
@@ -185,7 +179,7 @@ fun CallerShieldAppRoot(
                 },
                 onRequestRuntimePermissions = onRequestRuntimePermissions,
                 onRequestCallScreening = onRequestCallScreening,
-                onSessionSaved = { activeBot = TelegramConfig.getUserBotUsername(context) },
+                onSessionSaved = { refreshAccount() },
                 onLookup = { rawPhone ->
                     if (TelegramConfig.hasUserSessionConfigured(context)) {
                         isManualLookupInProgress = true
@@ -193,7 +187,7 @@ fun CallerShieldAppRoot(
                             isManualLookupInProgress = false
                             val msg = if (success) {
                                 context.getString(
-                                    R.string.server_lookup_done_toast,
+                                    R.string.lookup_done_toast,
                                     PhoneNumbers.normalize(rawPhone)
                                 )
                             } else {
@@ -207,7 +201,7 @@ fun CallerShieldAppRoot(
                 },
                 onTestNotification = { rawPhone ->
                     if (!notificationsGranted) {
-                        showMessage("Разрешите уведомления, чтобы увидеть карточку звонка")
+                        showMessage(context.getString(R.string.notification_permission_hint))
                         onRequestRuntimePermissions()
                     } else {
                         val targetPhone = PhoneNumbers.normalize(rawPhone).ifBlank { "+79991234567" }

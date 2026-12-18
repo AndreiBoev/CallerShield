@@ -3,9 +3,8 @@ package com.example.callershieldapp
 import android.content.Context
 
 /**
- * Кэш последнего входящего номера.
- * Номер приходит из CallScreeningService; здесь он только запоминается на несколько минут,
- * чтобы кнопка «Проверить» и повторный RINGING не потеряли его.
+ * Кэш последнего входящего номера на несколько минут.
+ * Номер приходит из CallScreeningService; повторный RINGING без номера его не затирает.
  */
 object IncomingNumberStore {
 
@@ -15,38 +14,31 @@ object IncomingNumberStore {
     private const val FRESH_MS = 5 * 60 * 1000L
 
     fun save(context: Context, number: String) {
-        val normalized = number.filter { it.isDigit() || it == '+' }
-        if (normalized.none { it.isDigit() }) return
+        val normalized = PhoneNumbers.normalize(number)
+        if (normalized.isEmpty()) return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_LAST_NUMBER, normalized)
             .putLong(KEY_LAST_AT, System.currentTimeMillis())
             .apply()
     }
 
-    fun getRecent(context: Context): String? {
+    /**
+     * Явный номер, если в нём есть цифры. Иначе свежий кэш.
+     */
+    fun resolve(context: Context, explicit: String?): String? {
+        val normalized = PhoneNumbers.normalize(explicit.orEmpty())
+        if (normalized.isNotEmpty()) {
+            save(context, normalized)
+            return normalized
+        }
+        return recent(context)
+    }
+
+    private fun recent(context: Context): String? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val number = prefs.getString(KEY_LAST_NUMBER, null) ?: return null
         val at = prefs.getLong(KEY_LAST_AT, 0L)
         if (System.currentTimeMillis() - at > FRESH_MS) return null
-        return number.takeIf { it.any { ch -> ch.isDigit() } }
-    }
-
-    /**
-     * Возвращает явный номер или свежий кэш.
-     */
-    fun resolve(context: Context, explicit: String?): String? {
-        explicit?.let { raw ->
-            val digits = raw.filter { it.isDigit() }
-            if (digits.isNotEmpty() && !isUnknownLabel(context, raw)) {
-                save(context, raw)
-                return raw.filter { it.isDigit() || it == '+' }
-            }
-        }
-        return getRecent(context)
-    }
-
-    fun isUnknownLabel(context: Context, value: String): Boolean {
-        val unknown = context.getString(R.string.unknown_number)
-        return value.equals(unknown, ignoreCase = true) || value.none { it.isDigit() }
+        return number.takeIf { PhoneNumbers.normalize(it).isNotEmpty() }
     }
 }

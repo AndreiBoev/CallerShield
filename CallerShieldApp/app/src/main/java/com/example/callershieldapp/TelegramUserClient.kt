@@ -129,15 +129,10 @@ object TelegramUserClient {
         val phone = PhoneNumbers.normalize(phoneNumber)
         scope.launch {
             val outcome = try {
-                val report = queryOsintBot(app, phone)
-                TelegramConfig.saveLastResult(app, report)
-                TelegramConfig.addToHistory(app, "аккаунт→бот", report, phone = phone)
-                true to report
+                true to queryOsintBot(app, phone)
             } catch (e: Exception) {
                 val message = e.message?.takeIf { it.isNotBlank() } ?: "Ошибка Telegram"
                 Log.e(TAG, "lookup failed", e)
-                TelegramConfig.saveLastResult(app, message)
-                TelegramConfig.addToHistory(app, "аккаунт→бот", message, phone = phone)
                 false to message
             }
             withContext(Dispatchers.Main) { onDone(outcome.first, outcome.second) }

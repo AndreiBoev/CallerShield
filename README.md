@@ -1,84 +1,44 @@
-# CallerShield — определитель входящих звонков с OSINT-досье
+# CallerShield
 
-**CallerShield** — нативное Android-приложение (Jetpack Compose + Material Design 3) для идентификации неизвестных входящих звонков и оценки риска в реальном времени.
+Android-приложение для проверки входящего номера через OSINT-бота в Telegram.
 
-- **Пользователь:** владелец Android-смартфона, которому нужно за 2–5 секунд во время входящего вызова понять, кто звонит (имя/ФИО, оператор, регион, теги из телефонных книг, счётчик интереса), и при необходимости просмотреть историю проверок позже.
-- **Основной сценарий:** при входящем вызове `ShieldCallScreeningService` / `CallReceiver` передают номер в `IncomingCallCoordinator`. Приложение показывает уведомление с кнопкой «Проверить». По нажатию номер уходит OSINT-боту через TDLib (`TelegramUserClient`). Когда звонок заканчивается, уведомление исчезает.
+Во время звонка приложение показывает одно уведомление с кнопкой «Проверить». По нажатию номер уходит боту от пользовательской сессии TDLib. Когда звонок заканчивается, уведомление исчезает. Ответ бота приходит тостом.
 
-## Структура репозитория
+`api_id` и `api_hash` в код не зашиты: их вводят на главном экране. Это ключи приложения с [my.telegram.org](https://my.telegram.org), а не пароль от аккаунта.
 
-```text
-CallerShield/
-├── README.md                          # Цель, сценарий, среда, сборка, запуск и проверка
-├── .gitignore                         # Исключения для ключей, APK и local.properties
-├── DESIGN.md                          # Дизайн-система Material 3 и спецификация оверлея
-├── PRODUCT.md                         # Продуктовый контекст и ограничения
-├── CallerShieldApp/                   # Android-клиент (Kotlin, Jetpack Compose, Material 3)
-│   ├── app/src/main/                  # Исходники клиента, манифест и ресурсы
-│   └── app/src/test/                  # Unit-тесты (ExampleUnitTest, OsintReportParserTest)
-├── docs/
-│   ├── architecture.md                # Модули, поток данных, спорное архитектурное решение
-│   ├── acceptance.md                  # Сценарии ручной приёмки и ошибочные кейсы
-│   └── ai-usage.md                    # Применение ИИ и перечень ручных проверок/исправлений
-└── demo/
-    ├── screenshots/                   # Скриншоты основного сценария, оверлея, ошибки и тёмной темы
-    └── test-summary.md                # Дата, среда, команды и результаты автотестов
-```
+## Сборка
 
-## Поддерживаемая платформа и проверенная среда
-
-- **Android-клиент:** `minSdk = 26` (Android 8.0), `targetSdk = 36`, `compileSdk = 36.1`. TDLib (`tdlib-android` 0.1.3).
-- **Инструменты сборки (проверено):**
-  - Microsoft OpenJDK `21.0.13.1 LTS` (`gradle/gradle-daemon-jvm.properties`: `toolchainVersion=21`)
-  - Gradle `9.2.1` (wrapper), Android Gradle Plugin `9.0.1`, Kotlin `2.0.21`, Compose BOM `2024.09.00`
-  - Android SDK `platforms;android-36.1`, `build-tools;36.1.0`
-  - Эмулятор: Android Emulator `37.3.10.0`, AVD `CallerShield_API36` (`pixel_7`, Android API 36, `google_apis/x86_64`)
-
-## Запуск с чистой копии и проверка тестами
-
-### Шаг 1. Сборка и установка Android-приложения
-
-Создайте `CallerShieldApp/local.properties` с путём к вашему Android SDK (файл игнорируется Git):
+Нужны Android SDK 36.1 и JDK 21. В `CallerShieldApp/local.properties` укажите путь к SDK (файл не коммитится):
 
 ```properties
-sdk.dir=C\:\\Users\\<User>\\AppData\\Local\\Android\\Sdk
+sdk.dir=/path/to/Android/Sdk
 ```
 
-Соберите отладочный APK и установите на запущенный эмулятор (или устройство по USB):
-
-```powershell
+```sh
 cd CallerShieldApp
-.\gradlew.bat assembleDebug
-adb install -r app\build\outputs\apk\debug\app-debug.apk
-adb shell pm grant com.example.callershieldapp android.permission.READ_PHONE_STATE
-adb shell pm grant com.example.callershieldapp android.permission.POST_NOTIFICATIONS
-adb shell am start -n com.example.callershieldapp/.MainActivity
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-- В **Настройках** укажите свой `api_id`, `api_hash` и username OSINT-бота, затем войдите по номеру и коду из Telegram. Ключи в код не зашиты.
-- Нажмите **«Тест уведомления»** на главном экране — в шторке появится карточка с кнопкой «Проверить». Досье придёт после нажатия, когда сессия авторизована и бот ответит.
+`minSdk` 26, `targetSdk` 36. TDLib `tdlib-android` 0.1.3.
 
-### Шаг 2. Запуск автоматических тестов
+## Первый запуск
 
-**Android unit-тесты:**
-```powershell
-cd CallerShieldApp
-.\gradlew.bat testDebugUnitTest --no-daemon
-```
-Ожидаемый результат: `BUILD SUCCESSFUL` (`ExampleUnitTest`, `OsintReportParserTest`).
+1. Укажите `api_id`, `api_hash` и username бота, сохраните ключи.
+2. Введите телефон аккаунта и отправьте код. Поле кода появляется после отправки, облачный пароль — только если Telegram его просит.
+3. Выдайте состояние телефона, уведомления и роль фильтрации звонков. На Android 10+ номер приходит через роль фильтрации. На Android 8–9 его даёт состояние телефона.
 
-## Документация и свидетельства проверки
+Кнопка «Тест уведомления» показывает ту же карточку без реального звонка. Такое уведомление можно смахнуть: его не привязывает активный вызов.
 
-- [Архитектура и модули](docs/architecture.md) — модули клиента, поток звонка и TDLib-сессия.
-- [Сценарии приёмки](docs/acceptance.md) — пошаговые ручные сценарии проверки, включая ошибочный и граничный кейсы.
-- [Использование ИИ и перепроверка](docs/ai-usage.md) — где применялся ИИ и какие проблемы были выявлены и исправлены вручную.
-- [Результаты проверок](demo/test-summary.md) и [скриншоты](demo/screenshots/) — отчёт о прогонах и снимки экранов.
-- [Дизайн-система](DESIGN.md) — палитра Material 3, типографика и спецификация плавающего оверлея.
+## Разрешения
 
-## Известные ограничения и версия сдачи
+- `READ_PHONE_STATE` — начало и конец звонка
+- `POST_NOTIFICATIONS` — карточка с кнопкой «Проверить»
+- `INTERNET` — запрос к Telegram
+- роль Call Screening — номер на Android 10+
 
-- **Ветка:** `feature/tdlib-user-session`. Запрос идёт с телефона через пользовательскую сессию TDLib.
-- **Ограничения:**
-  1. На Android 13+ при установке APK вручную для части системных разрешений может потребоваться «Разрешить ограниченные настройки» в карточке приложения.
-  2. Нужны собственные `api_id` и `api_hash` с my.telegram.org и вход по номеру и коду. Сессия хранится в `filesDir/tdlib`.
-  3. На Android-эмуляторе входящий GSM-звонок через `adb emu gsm call` не всегда пробрасывается в `CallScreeningService` из-за отсутствия активной SIM/телефонии образа, поэтому уведомление дополнительно проверяется кнопкой **«Тест уведомления»**.
+## Ограничения
+
+- Сессия TDLib лежит в `filesDir/tdlib` на устройстве.
+- На Android 13+ при ручной установке APK системе может понадобиться «Разрешить ограниченные настройки» в карточке приложения.
+- На эмуляторе `adb emu gsm call` часто не доходит до `CallScreeningService`. Карточку проверяйте кнопкой «Тест уведомления».

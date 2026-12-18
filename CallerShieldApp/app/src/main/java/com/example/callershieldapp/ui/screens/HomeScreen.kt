@@ -103,7 +103,6 @@ fun HomeScreen(
             notificationsReady = notificationsReady,
             phoneStateGranted = phoneStateGranted,
             callScreeningGranted = callScreeningGranted,
-            notificationsGranted = notificationsReady,
             onFixPermissions = onFixPermissions,
             onRequestRuntimePermissions = onRequestRuntimePermissions,
             onRequestCallScreening = onRequestCallScreening
@@ -338,7 +337,6 @@ private fun PermissionsSection(
     notificationsReady: Boolean,
     phoneStateGranted: Boolean,
     callScreeningGranted: Boolean,
-    notificationsGranted: Boolean,
     onFixPermissions: () -> Unit,
     onRequestRuntimePermissions: () -> Unit,
     onRequestCallScreening: () -> Unit
@@ -378,7 +376,7 @@ private fun PermissionsSection(
         PermissionStatusRow(
             title = "Уведомления",
             subtitle = "Карточка с кнопкой «Проверить»",
-            granted = notificationsGranted,
+            granted = notificationsReady,
             onActionClick = onRequestRuntimePermissions
         )
     }

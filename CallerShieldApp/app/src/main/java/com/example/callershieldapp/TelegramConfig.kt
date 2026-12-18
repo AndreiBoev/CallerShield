@@ -2,44 +2,17 @@ package com.example.callershieldapp
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.os.Handler
-import android.os.Looper
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.concurrent.CopyOnWriteArraySet
 
 private const val PREFS_NAME = "telegram_bot_prefs"
 private const val KEY_USER_API_ID = "user_api_id"
 private const val KEY_USER_API_HASH = "user_api_hash"
 private const val KEY_USER_PHONE = "user_phone"
 private const val KEY_USER_BOT = "user_bot_username"
-private const val KEY_LAST_RESULT = "last_bot_result"
-private const val KEY_REQUEST_HISTORY = "request_history"
-private const val MAX_HISTORY_SIZE = 100
 
 /**
- * Локальные настройки сессии и история проверок. Хранятся в SharedPreferences.
+ * Ключи приложения и username бота. Хранятся только на устройстве.
  */
 object TelegramConfig {
-
-    private val listeners = CopyOnWriteArraySet<() -> Unit>()
-    private val mainHandler = Handler(Looper.getMainLooper())
-
-    fun addChangeListener(listener: () -> Unit) {
-        listeners.add(listener)
-    }
-
-    fun removeChangeListener(listener: () -> Unit) {
-        listeners.remove(listener)
-    }
-
-    private fun notifyChanged() {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            listeners.forEach { it() }
-        } else {
-            mainHandler.post { listeners.forEach { it() } }
-        }
-    }
 
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -72,78 +45,5 @@ object TelegramConfig {
             .putString(KEY_USER_PHONE, phone.trim())
             .putString(KEY_USER_BOT, botUsername.trim().removePrefix("@"))
             .apply()
-        notifyChanged()
-    }
-
-    fun getLastResult(context: Context): String =
-        prefs(context).getString(KEY_LAST_RESULT, "") ?: ""
-
-    fun saveLastResult(context: Context, result: String) {
-        prefs(context).edit().putString(KEY_LAST_RESULT, result).apply()
-        notifyChanged()
-    }
-
-    data class RequestEntry(
-        val link: String,
-        val response: String,
-        val phone: String = "",
-        val timestampMs: Long = 0L
-    )
-
-    fun addToHistory(
-        context: Context,
-        link: String,
-        response: String,
-        phone: String = ""
-    ) {
-        val list = getHistory(context).toMutableList()
-        list.add(
-            0,
-            RequestEntry(
-                link = link,
-                response = response,
-                phone = phone,
-                timestampMs = System.currentTimeMillis()
-            )
-        )
-        if (list.size > MAX_HISTORY_SIZE) list.removeAt(list.size - 1)
-        val arr = JSONArray()
-        list.forEach {
-            arr.put(
-                JSONObject()
-                    .put("link", it.link)
-                    .put("response", it.response)
-                    .put("phone", it.phone)
-                    .put("ts", it.timestampMs)
-            )
-        }
-        prefs(context).edit().putString(KEY_REQUEST_HISTORY, arr.toString()).apply()
-        notifyChanged()
-    }
-
-    fun clearHistory(context: Context) {
-        prefs(context).edit()
-            .remove(KEY_REQUEST_HISTORY)
-            .remove(KEY_LAST_RESULT)
-            .apply()
-        notifyChanged()
-    }
-
-    fun getHistory(context: Context): List<RequestEntry> {
-        val raw = prefs(context).getString(KEY_REQUEST_HISTORY, "[]") ?: "[]"
-        return try {
-            val arr = JSONArray(raw)
-            List(arr.length()) { i ->
-                val obj = arr.getJSONObject(i)
-                RequestEntry(
-                    link = obj.optString("link", ""),
-                    response = obj.optString("response", ""),
-                    phone = obj.optString("phone", ""),
-                    timestampMs = obj.optLong("ts", 0L)
-                )
-            }
-        } catch (_: Exception) {
-            emptyList()
-        }
     }
 }

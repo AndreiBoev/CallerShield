@@ -33,13 +33,6 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <receiver
-            android:name=".CheckActionReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.example.callershieldapp.ACTION_CHECK" />
-            </intent-filter>
-        </receiver>
         <service
             android:name=".ShieldCallScreeningService"
             android:exported="true"

@@ -14,7 +14,7 @@ class CheckActionActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val raw = intent.getStringExtra(CallReceiver.EXTRA_PHONE_NUMBER).orEmpty()
+        val raw = intent.getStringExtra(EXTRA_PHONE_NUMBER).orEmpty()
         val phoneNumber = IncomingNumberStore.resolve(this, raw).orEmpty()
         Log.i(TAG, "onCreate raw='$raw' resolved='$phoneNumber'")
 
@@ -26,7 +26,7 @@ class CheckActionActivity : Activity() {
             ).show()
             TelegramUserClient.lookupNumber(this, phoneNumber) { success, text ->
                 val message = if (success) {
-                    getString(R.string.server_lookup_done_toast, phoneNumber)
+                    getString(R.string.lookup_done_toast, phoneNumber)
                 } else {
                     text
                 }
@@ -45,6 +45,7 @@ class CheckActionActivity : Activity() {
     }
 
     companion object {
+        const val EXTRA_PHONE_NUMBER = "phone_number"
         private const val TAG = "CheckActionActivity"
     }
 }
