@@ -34,8 +34,8 @@ Implemented in [MainActivity.kt](CallerShieldApp/app/src/main/java/com/example/c
 - **3-Tab Material 3 `NavigationBar`:**
   1. **Защита** ([ProtectionScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/ProtectionScreen.kt)): `SignalChainCard`, conditional permission alert banner, primary CTA «Тест поп-апа звонка», quick manual number lookup card, and latest `ParsedDossierCard`.
   2. **История** ([HistoryScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/HistoryScreen.kt)): Real-time search across phone numbers, names, and phonebook tags; clear-history confirmation dialog; scrollable `LazyColumn` of `ParsedDossierCard`s opening `DossierDetailSheet` (`ModalBottomSheet`).
-  3. **Настройки** ([SettingsScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/SettingsScreen.kt)): Floating overlay & auto-lookup switches, web-server configuration + live health check, 5 aligned `PermissionStatusRow`s, and a collapsible «Дополнительно» section for the legacy Bot API DEF/MNP fallback.
-- **Signature Move (`SignalChainCard`):** Deep petrol-slate header card featuring a bespoke Canvas `ShieldMark` and a 3-node live signal chain (**Звонок → Сервер → Бот**) with fixed-width status cells and semantic status dots.
+  3. **Настройки** ([SettingsScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/SettingsScreen.kt)): Floating overlay & auto-lookup switches, TDLib `api_id` / `api_hash`, phone-code login and bot username, 5 aligned `PermissionStatusRow`s, and a collapsible «Дополнительно» section for the legacy Bot API DEF/MNP fallback.
+- **Signature Move (`SignalChainCard`):** Deep petrol-slate header card featuring a bespoke Canvas `ShieldMark` and a 3-node live signal chain (**Звонок → Сессия → Бот**) with fixed-width status cells and semantic status dots.
 - **System Integration:** Edge-to-edge layout (`enableEdgeToEdge()`), `SnackbarHost` for transient feedback, and `BackHandler` returning from `История`/`Настройки` to `Защита`.
 
 ## 4. Floating Incoming-Call Overlay (`CallerOverlayController`)

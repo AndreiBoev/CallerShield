@@ -2,7 +2,7 @@
 
 ## 1. Обзор и модули системы
 
-На этой ветке CallerShield — нативный Android-клиент (`CallerShieldApp/`, Kotlin + Jetpack Compose + Material Design 3). Номер уходит OSINT-боту от пользовательской сессии TDLib на самом телефоне. Каталог `server/` в репозитории остаётся, клиент его не вызывает.
+CallerShield — нативный Android-клиент (`CallerShieldApp/`, Kotlin + Jetpack Compose + Material Design 3). Номер уходит OSINT-боту от пользовательской сессии TDLib на самом телефоне.
 
 ### Android-клиент (`CallerShieldApp/app/src/main/java/com/example/callershieldapp/`)
 

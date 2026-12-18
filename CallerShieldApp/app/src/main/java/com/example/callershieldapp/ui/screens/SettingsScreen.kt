@@ -74,7 +74,7 @@ private fun UserSessionSection() {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "Telegram-аккаунт, без сервера",
+                text = "Telegram-аккаунт",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
