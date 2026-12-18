@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -147,13 +148,12 @@ fun CallerShieldAppRoot(
     val scope = rememberCoroutineScope()
 
     var currentTab by remember { mutableStateOf(AppTab.PROTECTION) }
-    var serverUrl by remember { mutableStateOf("") }
-    var serverBotUsername by remember { mutableStateOf("") }
-    var serverApiKey by remember { mutableStateOf("") }
+    var activeBot by remember { mutableStateOf("") }
     var autoLookupOnCall by remember { mutableStateOf(true) }
     var overlayEnabled by remember { mutableStateOf(true) }
     var botToken by remember { mutableStateOf("") }
     var chatId by remember { mutableStateOf("") }
+    val sessionReady by TelegramUserClient.isReady.collectAsState()
 
     var lastBotResult by remember { mutableStateOf("") }
     var requestHistory by remember { mutableStateOf<List<TelegramConfig.RequestEntry>>(emptyList()) }
@@ -164,11 +164,6 @@ fun CallerShieldAppRoot(
     var callScreeningGranted by remember { mutableStateOf(false) }
     var overlayPermissionGranted by remember { mutableStateOf(false) }
 
-    var serverHealthy by remember { mutableStateOf<Boolean?>(null) }
-    var telegramLoggedIn by remember { mutableStateOf(false) }
-    var serverDefaultBot by remember { mutableStateOf("") }
-    var serverHealthStatusText by remember { mutableStateOf("") }
-    var isCheckingHealth by remember { mutableStateOf(false) }
     var isManualLookupInProgress by remember { mutableStateOf(false) }
 
     fun showMessage(msg: String) {
@@ -178,9 +173,7 @@ fun CallerShieldAppRoot(
     }
 
     fun refreshConfigAndHistory() {
-        serverUrl = TelegramConfig.getServerUrl(context)
-        serverBotUsername = TelegramConfig.getServerBotUsername(context)
-        serverApiKey = TelegramConfig.getServerApiKey(context)
+        activeBot = TelegramConfig.getUserBotUsername(context)
         autoLookupOnCall = TelegramConfig.isAutoLookupOnCallEnabled(context)
         overlayEnabled = TelegramConfig.isOverlayEnabled(context)
         botToken = TelegramConfig.getBotToken(context)
@@ -197,56 +190,17 @@ fun CallerShieldAppRoot(
         overlayPermissionGranted = CallerOverlayController.canDrawOverlays(context)
     }
 
-    fun runHealthCheck(showToastOnFail: Boolean = false) {
-        if (!TelegramConfig.hasServerConfigured(context)) {
-            serverHealthy = false
-            telegramLoggedIn = false
-            serverHealthStatusText = context.getString(R.string.server_url_missing_message)
-            return
-        }
-        isCheckingHealth = true
-        serverHealthy = null
-        serverHealthStatusText = context.getString(R.string.server_health_checking)
-        ServerClient.checkHealth(context) { result ->
-            isCheckingHealth = false
-            when (result) {
-                is ServerProtocol.HealthResult.Healthy -> {
-                    serverHealthy = true
-                    telegramLoggedIn = result.loggedIn
-                    serverDefaultBot = result.defaultBot
-                    val authLabel = if (result.loggedIn) {
-                        context.getString(R.string.server_health_logged_in_yes)
-                    } else {
-                        context.getString(R.string.server_health_logged_in_no)
-                    }
-                    serverHealthStatusText = context.getString(
-                        R.string.server_health_ok,
-                        result.mode,
-                        authLabel,
-                        result.defaultBot.ifBlank { "—" }
-                    )
-                }
-                is ServerProtocol.HealthResult.Unhealthy -> {
-                    serverHealthy = false
-                    telegramLoggedIn = false
-                    serverHealthStatusText = result.message
-                    if (showToastOnFail) showMessage(result.message)
-                }
-            }
-        }
-    }
-
     LaunchedEffect(Unit) {
         refreshConfigAndHistory()
         refreshPermissions()
-        runHealthCheck()
+        TelegramUserClient.start(context)
     }
 
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             refreshConfigAndHistory()
             refreshPermissions()
-            runHealthCheck()
+            TelegramUserClient.start(context)
         }
     }
 
@@ -291,14 +245,11 @@ fun CallerShieldAppRoot(
                 AppTab.PROTECTION -> ProtectionScreen(
                     callReady = phoneStateGranted && callScreeningGranted,
                     overlayReady = overlayPermissionGranted,
-                    serverHealthy = serverHealthy,
-                    telegramLoggedIn = telegramLoggedIn,
-                    activeBot = serverBotUsername.ifBlank { serverDefaultBot },
-                    isCheckingHealth = isCheckingHealth,
+                    sessionReady = sessionReady,
+                    activeBot = activeBot,
                     isManualLookupInProgress = isManualLookupInProgress,
                     latestEntry = requestHistory.firstOrNull(),
                     lastBotResult = lastBotResult,
-                    onRefreshHealth = { runHealthCheck(showToastOnFail = true) },
                     onFixPermissions = {
                         if (!overlayPermissionGranted) {
                             onRequestOverlayPermission()
@@ -311,20 +262,20 @@ fun CallerShieldAppRoot(
                             showMessage("Разрешите показ поверх других окон для поп-апа")
                             onRequestOverlayPermission()
                         } else {
-                            val targetPhone = ServerProtocol.normalizePhone(rawPhone)
+                            val targetPhone = PhoneNumbers.normalize(rawPhone)
                                 .ifBlank { "+79991234567" }
                             IncomingCallCoordinator.simulateIncomingCall(context, targetPhone)
                         }
                     },
                     onManualLookup = { rawPhone ->
-                        if (TelegramConfig.hasServerConfigured(context)) {
+                        if (TelegramConfig.hasUserSessionConfigured(context)) {
                             isManualLookupInProgress = true
-                            ServerClient.lookupNumber(context, rawPhone) { result ->
+                            TelegramUserClient.lookupNumber(context, rawPhone) { success, text ->
                                 isManualLookupInProgress = false
-                                val msg = when (result) {
-                                    is ServerProtocol.LookupResult.Success ->
-                                        context.getString(R.string.server_lookup_done_toast, result.phone)
-                                    is ServerProtocol.LookupResult.Failure -> result.message
+                                val msg = if (success) {
+                                    context.getString(R.string.server_lookup_done_toast, PhoneNumbers.normalize(rawPhone))
+                                } else {
+                                    text
                                 }
                                 showMessage(msg)
                             }
@@ -337,7 +288,7 @@ fun CallerShieldAppRoot(
                                 showMessage(msg)
                             }
                         } else {
-                            showMessage(context.getString(R.string.server_url_missing_message))
+                            showMessage(context.getString(R.string.user_session_missing_message))
                             currentTab = AppTab.SETTINGS
                         }
                     },
@@ -355,10 +306,6 @@ fun CallerShieldAppRoot(
                 )
 
                 AppTab.SETTINGS -> SettingsScreen(
-                    serverUrl = serverUrl,
-                    serverBotUsername = serverBotUsername,
-                    serverApiKey = serverApiKey,
-                    serverHealthText = serverHealthStatusText,
                     autoLookupOnCall = autoLookupOnCall,
                     overlayEnabled = overlayEnabled,
                     botToken = botToken,
@@ -376,21 +323,10 @@ fun CallerShieldAppRoot(
                         TelegramConfig.setOverlayEnabled(context, enabled)
                         overlayEnabled = enabled
                     },
-                    onSaveServer = { url, bot, key ->
-                        TelegramConfig.saveServerConfig(context, url, bot, key)
-                        refreshConfigAndHistory()
-                        showMessage(context.getString(R.string.server_saved_toast))
-                        runHealthCheck()
-                    },
-                    onCheckServerHealth = { url, bot, key ->
-                        TelegramConfig.saveServerConfig(context, url, bot, key)
-                        refreshConfigAndHistory()
-                        runHealthCheck(showToastOnFail = true)
-                    },
                     onSaveLegacyBotApi = { token, cId ->
                         TelegramConfig.save(context, token, cId)
                         refreshConfigAndHistory()
-                        showMessage(context.getString(R.string.server_saved_toast))
+                        showMessage(context.getString(R.string.settings_saved_toast))
                     },
                     onRequestRuntimePermissions = onRequestRuntimePermissions,
                     onRequestCallScreening = onRequestCallScreening,

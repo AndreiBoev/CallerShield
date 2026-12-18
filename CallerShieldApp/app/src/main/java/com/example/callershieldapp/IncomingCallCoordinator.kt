@@ -20,7 +20,7 @@ object IncomingCallCoordinator {
 
     fun onIncomingCall(context: Context, rawPhone: String?, force: Boolean = false) {
         val appContext = context.applicationContext
-        val normalized = ServerProtocol.normalizePhone(rawPhone.orEmpty())
+        val normalized = PhoneNumbers.normalize(rawPhone.orEmpty())
         if (normalized.isBlank()) {
             CallReceiver.showIncomingCallNotification(appContext, null)
             return
@@ -63,21 +63,15 @@ object IncomingCallCoordinator {
     }
 
     private fun startLookupWithOverlay(appContext: Context, normalizedPhone: String) {
-        if (TelegramConfig.hasServerConfigured(appContext)) {
+        if (TelegramConfig.hasUserSessionConfigured(appContext)) {
             CallerOverlayController.showLoading(appContext, normalizedPhone)
-            ServerClient.lookupNumber(appContext, normalizedPhone) { result ->
-                when (result) {
-                    is ServerProtocol.LookupResult.Success -> {
-                        val parsed = OsintReportParser.parse(
-                            phone = result.phone.ifBlank { normalizedPhone },
-                            rawReport = result.report
-                        )
-                        CallerOverlayController.showResult(appContext, parsed)
-                    }
-                    is ServerProtocol.LookupResult.Failure -> {
-                        CallerOverlayController.showError(appContext, normalizedPhone, result.message) {
-                            startLookupWithOverlay(appContext, normalizedPhone)
-                        }
+            TelegramUserClient.lookupNumber(appContext, normalizedPhone) { success, text ->
+                if (success) {
+                    val parsed = OsintReportParser.parse(normalizedPhone, text)
+                    CallerOverlayController.showResult(appContext, parsed)
+                } else {
+                    CallerOverlayController.showError(appContext, normalizedPhone, text) {
+                        startLookupWithOverlay(appContext, normalizedPhone)
                     }
                 }
             }
@@ -98,7 +92,7 @@ object IncomingCallCoordinator {
         CallerOverlayController.showError(
             appContext,
             normalizedPhone,
-            appContext.getString(R.string.server_url_missing_message)
+            appContext.getString(R.string.user_session_missing_message)
         ) {
             startLookupWithOverlay(appContext, normalizedPhone)
         }

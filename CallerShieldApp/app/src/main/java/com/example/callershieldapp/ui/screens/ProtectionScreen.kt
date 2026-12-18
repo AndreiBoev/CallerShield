@@ -51,14 +51,11 @@ import com.example.callershieldapp.ui.theme.LocalSemanticColors
 fun ProtectionScreen(
     callReady: Boolean,
     overlayReady: Boolean,
-    serverHealthy: Boolean?,
-    telegramLoggedIn: Boolean,
+    sessionReady: Boolean,
     activeBot: String,
-    isCheckingHealth: Boolean,
     isManualLookupInProgress: Boolean,
     latestEntry: TelegramConfig.RequestEntry?,
     lastBotResult: String,
-    onRefreshHealth: () -> Unit,
     onFixPermissions: () -> Unit,
     onSimulateIncomingCall: (String) -> Unit,
     onManualLookup: (String) -> Unit,
@@ -88,11 +85,8 @@ fun ProtectionScreen(
         SignalChainCard(
             callReady = callReady,
             overlayReady = overlayReady,
-            serverHealthy = serverHealthy,
-            telegramLoggedIn = telegramLoggedIn,
-            activeBot = activeBot,
-            isCheckingHealth = isCheckingHealth,
-            onRefreshHealth = onRefreshHealth
+            sessionReady = sessionReady,
+            activeBot = activeBot
         )
 
         if (!callReady || !overlayReady) {
@@ -207,7 +201,7 @@ fun ProtectionScreen(
                             strokeWidth = 2.dp
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Запрос на сервер…")
+                        Text("Запрос в Telegram…")
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Search,

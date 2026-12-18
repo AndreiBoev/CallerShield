@@ -18,17 +18,17 @@ class CheckActionActivity : Activity() {
         val phoneNumber = IncomingNumberStore.resolve(this, raw).orEmpty()
         Log.i(TAG, "onCreate raw='$raw' resolved='$phoneNumber'")
 
-        if (TelegramConfig.hasServerConfigured(this)) {
+        if (TelegramConfig.hasUserSessionConfigured(this)) {
             Toast.makeText(
                 applicationContext,
-                getString(R.string.server_lookup_started_toast),
+                getString(R.string.lookup_started_toast),
                 Toast.LENGTH_SHORT
             ).show()
-            ServerClient.lookupNumber(this, phoneNumber) { result ->
-                val message = when (result) {
-                    is ServerProtocol.LookupResult.Success ->
-                        getString(R.string.server_lookup_done_toast, result.phone.ifBlank { phoneNumber })
-                    is ServerProtocol.LookupResult.Failure -> result.message
+            TelegramUserClient.lookupNumber(this, phoneNumber) { success, text ->
+                val message = if (success) {
+                    getString(R.string.server_lookup_done_toast, phoneNumber)
+                } else {
+                    text
                 }
                 Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
                 finish()
@@ -50,7 +50,7 @@ class CheckActionActivity : Activity() {
 
         Toast.makeText(
             applicationContext,
-            getString(R.string.server_url_missing_message),
+            getString(R.string.user_session_missing_message),
             Toast.LENGTH_LONG
         ).show()
         finish()

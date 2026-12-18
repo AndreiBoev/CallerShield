@@ -20,7 +20,7 @@ Combines Android's Call Screening (`ROLE_CALL_SCREENING`) and floating call over
 
 ## Operating Context
 
-Native Android app (Jetpack Compose, Material Design 3, `minSdk = 24` / `targetSdk = 36`) communicating with `server/` (`http://10.0.2.2:8000` on emulator or LAN IP on Wi-Fi). High-stress, one-handed 2–5 second scanning during ringing; calm configuration and history review between calls. Russian UI copy.
+Native Android app (Jetpack Compose, Material Design 3, `minSdk = 26` / `targetSdk = 36`). On this branch the phone queries the OSINT bot through a TDLib user session. High-stress, one-handed 2–5 second scanning during ringing; calm configuration and history review between calls. Russian UI copy.
 
 ## Capabilities and Constraints
 

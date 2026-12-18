@@ -27,12 +27,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -115,33 +113,25 @@ fun ShieldMark(
 fun SignalChainCard(
     callReady: Boolean,
     overlayReady: Boolean,
-    serverHealthy: Boolean?,
-    telegramLoggedIn: Boolean,
+    sessionReady: Boolean,
     activeBot: String,
-    isCheckingHealth: Boolean,
-    onRefreshHealth: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val sem = LocalSemanticColors.current
-    val allReady = callReady && overlayReady && serverHealthy == true && telegramLoggedIn
+    val allReady = callReady && overlayReady && sessionReady && activeBot.isNotBlank()
 
     val callState = if (callReady && overlayReady) SignalNodeState.READY else SignalNodeState.WARN
-    val serverState = when (serverHealthy) {
-        true -> SignalNodeState.READY
-        null -> SignalNodeState.WARN
-        false -> SignalNodeState.OFFLINE
-    }
+    val sessionState = if (sessionReady) SignalNodeState.READY else SignalNodeState.WARN
     val botState = when {
-        serverHealthy == true && telegramLoggedIn -> SignalNodeState.READY
-        serverHealthy == true && !telegramLoggedIn -> SignalNodeState.WARN
+        sessionReady && activeBot.isNotBlank() -> SignalNodeState.READY
+        sessionReady -> SignalNodeState.WARN
         else -> SignalNodeState.OFFLINE
     }
 
     val statusText = when {
         allReady -> "Пост активен"
-        serverHealthy == null -> "Проверка связи…"
-        serverHealthy == false -> "Нет связи с сервером"
-        !telegramLoggedIn -> "Требуется вход в Telegram"
+        !sessionReady -> "Требуется вход в Telegram"
+        activeBot.isBlank() -> "Укажите бота в настройках"
         else -> "Требуются разрешения"
     }
     val shieldAccent = if (allReady) sem.safeSignal else sem.warningSignal
@@ -172,21 +162,10 @@ fun SignalChainCard(
                         color = sem.heroMuted
                     )
                 }
-                IconButton(
-                    onClick = onRefreshHealth,
-                    enabled = !isCheckingHealth
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = "Обновить статус сервера",
-                        tint = sem.onHeroContainer
-                    )
-                }
             }
 
             Spacer(Modifier.height(16.dp))
 
-            // Фирменная линия статуса «Звонок → Сервер → Бот» с фиксированными ячейками
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -198,20 +177,16 @@ fun SignalChainCard(
                     modifier = Modifier.weight(1f)
                 )
                 SignalConnector(
-                    active = callState == SignalNodeState.READY && serverState == SignalNodeState.READY
+                    active = callState == SignalNodeState.READY && sessionState == SignalNodeState.READY
                 )
                 SignalNodeCell(
-                    label = "Сервер",
-                    detail = when (serverHealthy) {
-                        true -> "Онлайн"
-                        null -> "Проверка…"
-                        false -> "Офлайн"
-                    },
-                    state = serverState,
+                    label = "Сессия",
+                    detail = if (sessionReady) "В сети" else "Нет входа",
+                    state = sessionState,
                     modifier = Modifier.weight(1f)
                 )
                 SignalConnector(
-                    active = serverState == SignalNodeState.READY && botState == SignalNodeState.READY
+                    active = sessionState == SignalNodeState.READY && botState == SignalNodeState.READY
                 )
                 SignalNodeCell(
                     label = "Бот",

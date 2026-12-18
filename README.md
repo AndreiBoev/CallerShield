@@ -3,7 +3,7 @@
 **CallerShield** — нативное Android-приложение (Jetpack Compose + Material Design 3) для идентификации неизвестных входящих звонков и оценки риска в реальном времени.
 
 - **Пользователь:** владелец Android-смартфона, которому нужно за 2–5 секунд во время входящего вызова понять, кто звонит (имя/ФИО, оператор, регион, теги из телефонных книг, счётчик интереса), и при необходимости просмотреть историю проверок позже.
-- **Основной сценарий:** при входящем вызове `ShieldCallScreeningService` / `CallReceiver` передают номер в `IncomingCallCoordinator`. Приложение показывает плавающий поп-ап поверх экрана звонка (`CallerOverlayController` через `SYSTEM_ALERT_WINDOW`), отправляет номер на веб-сервер (`server/`), получает ответ от OSINT-бота и отображает структурированное досье прямо во время звонка, сохраняя карточку в локальной истории.
+- **Основной сценарий:** при входящем вызове `ShieldCallScreeningService` / `CallReceiver` передают номер в `IncomingCallCoordinator`. Приложение показывает плавающий поп-ап поверх экрана звонка (`CallerOverlayController` через `SYSTEM_ALERT_WINDOW`), от имени авторизованного аккаунта пишет номер OSINT-боту через TDLib (`TelegramUserClient`) и показывает досье прямо во время звонка, сохраняя карточку в локальной истории. Веб-сервер приложением не используется.
 
 ## Структура репозитория
 
@@ -15,7 +15,7 @@ CallerShield/
 ├── PRODUCT.md                         # Продуктовый контекст и ограничения
 ├── CallerShieldApp/                   # Android-клиент (Kotlin, Jetpack Compose, Material 3)
 │   ├── app/src/main/                  # Исходники клиента, манифест и ресурсы
-│   └── app/src/test/                  # Unit-тесты (ExampleUnitTest, OsintReportParserTest, ServerProtocolTest)
+│   └── app/src/test/                  # Unit-тесты (ExampleUnitTest, OsintReportParserTest)
 ├── server/                            # Веб-сервер моста (Python, FastAPI, Playwright)
 │   ├── main.py                        # Точка входа (--mock, --login, --serve)
 │   ├── .env.example                   # Пример переменных окружения
@@ -32,7 +32,7 @@ CallerShield/
 
 ## Поддерживаемая платформа и проверенная среда
 
-- **Android-клиент:** `minSdk = 24` (Android 7.0), `targetSdk = 36`, `compileSdk = 36.1`.
+- **Android-клиент:** `minSdk = 26` (Android 8.0), `targetSdk = 36`, `compileSdk = 36.1`. TDLib (`tdlib-android` 0.1.3).
 - **Инструменты сборки (проверено):**
   - Microsoft OpenJDK `21.0.13.1 LTS` (`gradle/gradle-daemon-jvm.properties`: `toolchainVersion=21`)
   - Gradle `9.2.1` (wrapper), Android Gradle Plugin `9.0.1`, Kotlin `2.0.21`, Compose BOM `2024.09.00`
@@ -42,36 +42,9 @@ CallerShield/
 
 ## Запуск с чистой копии и проверка тестами
 
-### Шаг 1. Запуск веб-сервера (быстрый демо-режим с синтетическими данными)
+На этой ветке приложение не обращается к `server/`. Каталог сервера в репозитории остаётся, но клиент его не вызывает.
 
-Для быстрой проверки без входа в Telegram используйте `--mock`:
-
-```powershell
-cd server
-uv sync
-uv run python main.py --mock
-```
-
-Ожидаемый результат: сервер слушает `http://0.0.0.0:8000` (`GET /health` возвращает `{"status":"ok","mode":"mock","logged_in":true,...}`), а на любой номер отвечает синтетическим структурированным OSINT-досье («Тестовый Абонент (демо)»).
-
-<details>
-<summary>Опционально: подключение к реальному Telegram-боту через Telegram Web (без my.telegram.org)</summary>
-
-1. Установите Chromium для Playwright и один раз войдите по QR-коду (сессия сохраняется локально в `server/.telegram_profile/`):
-   ```powershell
-   cd server
-   uv run playwright install chromium
-   uv run python main.py --login
-   ```
-2. Запустите сервер с нужным ботом (например, `@sh433_bot`):
-   ```powershell
-   uv run python main.py --serve --bot sh433_bot --headless
-   ```
-3. Пример конфигурации переменных окружения см. в [server/.env.example](server/.env.example).
-
-</details>
-
-### Шаг 2. Сборка и установка Android-приложения
+### Шаг 1. Сборка и установка Android-приложения
 
 Создайте `CallerShieldApp/local.properties` с путём к вашему Android SDK (файл игнорируется Git):
 
@@ -92,39 +65,31 @@ adb shell appops set com.example.callershieldapp SYSTEM_ALERT_WINDOW allow
 adb shell am start -n com.example.callershieldapp/.MainActivity
 ```
 
-- Для эмулятора URL сервера `http://10.0.2.2:8000` подставлен по умолчанию.
-- Для физического телефона в одной Wi-Fi сети укажите в **Настройках** IP вашего ПК (`http://<IP-ПК>:8000`).
-- Нажмите **«Тест поп-апа звонка»** на вкладке **Защита** — поверх экрана появится плавающая карточка с синтетическим досье, которая сохранится во вкладке **История**.
+- В **Настройках** укажите свой `api_id`, `api_hash` и username OSINT-бота, затем войдите по номеру и коду из Telegram. Ключи в код не зашиты.
+- Нажмите **«Тест поп-апа звонка»** на вкладке **Защита** — поверх экрана появится плавающая карточка. Досье придёт, когда сессия авторизована и бот ответит.
 
-### Шаг 3. Запуск автоматических тестов
+### Шаг 2. Запуск автоматических тестов
 
-**Android unit-тесты (11 тестов):**
+**Android unit-тесты:**
 ```powershell
 cd CallerShieldApp
 .\gradlew.bat testDebugUnitTest --no-daemon
 ```
-Ожидаемый результат: `BUILD SUCCESSFUL` (`ExampleUnitTest`: 1, `OsintReportParserTest`: 5, `ServerProtocolTest`: 5; `0` ошибок).
-
-**Тесты сервера (9 тестов):**
-```powershell
-cd server
-uv run pytest -v
-```
-Ожидаемый результат: `9 passed`.
+Ожидаемый результат: `BUILD SUCCESSFUL` (`ExampleUnitTest`, `OsintReportParserTest`).
 
 ## Документация и свидетельства проверки
 
-- [Архитектура и модули](docs/architecture.md) — описание модулей клиента и сервера, схема потока данных, обоснование выбора веб-моста и минимальных разрешений.
+- [Архитектура и модули](docs/architecture.md) — модули клиента, поток звонка и TDLib-сессия.
 - [Сценарии приёмки](docs/acceptance.md) — пошаговые ручные сценарии проверки, включая ошибочный и граничный кейсы.
 - [Использование ИИ и перепроверка](docs/ai-usage.md) — где применялся ИИ и какие проблемы были выявлены и исправлены вручную.
-- [Результаты проверок](demo/test-summary.md) и [скриншоты](demo/screenshots/) — отчёт о прогонах и снимки экранов в `--mock`-режиме (главный экран, поп-ап поверх экрана, история, ошибка сети, тёмная тема).
+- [Результаты проверок](demo/test-summary.md) и [скриншоты](demo/screenshots/) — отчёт о прогонах и снимки экранов.
 - [Дизайн-система](DESIGN.md) — палитра Material 3, типографика и спецификация плавающего оверлея.
 
 ## Известные ограничения и версия сдачи
 
-- **Версия сдачи:** ветка `feat/telegram-web-bridge`, тег `v1.0-demo`. *(Альтернативная автономная реализация без ПК на базе `NotificationListenerService` находится в ветке `feat/telegram-notification-listener`.)*
+- **Ветка:** `feature/tdlib-user-session`. Запрос идёт с телефона через пользовательскую сессию TDLib.
 - **Ограничения:**
   1. На Android 13+ при установке APK вручную для части системных разрешений может потребоваться «Разрешить ограниченные настройки» в карточке приложения; на эмуляторе `SYSTEM_ALERT_WINDOW` удобно выдаётся через `appops`.
-  2. Локальный транспорт по умолчанию использует HTTP (`10.0.2.2:8000`) через `network_security_config.xml`; для эксплуатации вне локальной сети сервер следует закрыть HTTPS-прокси и включить `CALLERSHIELD_API_KEY`.
-  3. На Android-эмуляторе входящий GSM-звонок через `adb emu gsm call` не всегда пробрасывается в `CallScreeningService` из-за отсутствия активной SIM/телефонии образа, поэтому сценарий оверлея в демо дополнительно проверяется кнопкой **«Тест поп-апа звонка»**.
+  2. Нужны собственные `api_id` и `api_hash` с my.telegram.org и вход по номеру и коду. Сессия хранится в `filesDir/tdlib`.
+  3. На Android-эмуляторе входящий GSM-звонок через `adb emu gsm call` не всегда пробрасывается в `CallScreeningService` из-за отсутствия активной SIM/телефонии образа, поэтому сценарий оверлея дополнительно проверяется кнопкой **«Тест поп-апа звонка»**.
   4. Резервный режим личного Bot API (в разделе «Дополнительно» в настройках) опирается на открытые справочники DEF/MNP и не возвращает ФИО без подключённого OSINT-бота.

@@ -12,9 +12,10 @@ private const val PREFS_NAME = "telegram_bot_prefs"
 private const val KEY_BOT_TOKEN = "bot_token"
 private const val KEY_CHAT_ID = "chat_id"
 private const val KEY_BOT_USERNAME = "bot_username"
-private const val KEY_SERVER_URL = "server_url"
-private const val KEY_SERVER_BOT_USERNAME = "server_bot_username"
-private const val KEY_SERVER_API_KEY = "server_api_key"
+private const val KEY_USER_API_ID = "user_api_id"
+private const val KEY_USER_API_HASH = "user_api_hash"
+private const val KEY_USER_PHONE = "user_phone"
+private const val KEY_USER_BOT = "user_bot_username"
 private const val KEY_AUTO_LOOKUP_ON_CALL = "auto_lookup_on_call"
 private const val KEY_OVERLAY_ENABLED = "overlay_enabled"
 private const val KEY_LAST_RESULT = "last_bot_result"
@@ -50,31 +51,35 @@ object TelegramConfig {
     private fun prefs(context: Context): SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    fun getServerUrl(context: Context): String {
-        val stored = prefs(context).getString(KEY_SERVER_URL, null)
-        return if (stored == null) ServerProtocol.DEFAULT_SERVER_URL else stored
-    }
+    fun getUserApiId(context: Context): Int =
+        prefs(context).getString(KEY_USER_API_ID, "")?.trim()?.toIntOrNull() ?: 0
 
-    fun getServerBotUsername(context: Context): String =
-        prefs(context).getString(KEY_SERVER_BOT_USERNAME, "") ?: ""
+    fun getUserApiHash(context: Context): String =
+        prefs(context).getString(KEY_USER_API_HASH, "")?.trim().orEmpty()
 
-    fun getServerApiKey(context: Context): String =
-        prefs(context).getString(KEY_SERVER_API_KEY, "") ?: ""
+    fun getUserPhone(context: Context): String =
+        prefs(context).getString(KEY_USER_PHONE, "")?.trim().orEmpty()
 
-    fun hasServerConfigured(context: Context): Boolean =
-        getServerUrl(context).isNotBlank()
+    fun getUserBotUsername(context: Context): String =
+        prefs(context).getString(KEY_USER_BOT, "")?.trim().orEmpty().removePrefix("@")
 
-    fun saveServerConfig(
+    fun hasUserSessionConfigured(context: Context): Boolean =
+        getUserApiId(context) > 0 && getUserApiHash(context).isNotBlank()
+
+    fun saveUserSession(
         context: Context,
-        serverUrl: String,
-        botUsername: String,
-        apiKey: String
+        apiId: String,
+        apiHash: String,
+        phone: String,
+        botUsername: String
     ) {
         prefs(context).edit()
-            .putString(KEY_SERVER_URL, ServerProtocol.normalizeServerUrl(serverUrl))
-            .putString(KEY_SERVER_BOT_USERNAME, ServerProtocol.normalizeBotUsername(botUsername))
-            .putString(KEY_SERVER_API_KEY, apiKey.trim())
+            .putString(KEY_USER_API_ID, apiId.trim())
+            .putString(KEY_USER_API_HASH, apiHash.trim())
+            .putString(KEY_USER_PHONE, phone.trim())
+            .putString(KEY_USER_BOT, botUsername.trim().removePrefix("@"))
             .apply()
+        notifyChanged()
     }
 
     fun isAutoLookupOnCallEnabled(context: Context): Boolean =
