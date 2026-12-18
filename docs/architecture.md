@@ -9,8 +9,7 @@ CallerShield — нативный Android-клиент (`CallerShieldApp/`, Kotl
 | Модуль / класс | Назначение |
 |---|---|
 | `MainActivity.kt` (`CallerShieldAppRoot`) | Единая точка входа, Material 3 `Scaffold` без нижней навигации, один прокручиваемый экран, `SnackbarHost`, управление разрешениями |
-| `ui/screens/ProtectionScreen.kt` | Линия состояния `Звонок → Сессия → Бот`, кнопка «Тест уведомления», быстрая проверка номера |
-| `ui/screens/SettingsScreen.kt` | Блок на том же экране: `api_id` / `api_hash`, телефон и код входа, username бота, разрешения |
+| `ui/screens/HomeScreen.kt` | Единственный экран: статус, проверка номера, вход в Telegram и разрешения |
 | `ui/components/CallerShieldComponents.kt` | Переиспользуемые компоненты: `ShieldMark`, `SignalChainCard`, `PermissionStatusRow` |
 | `ui/theme/` (`Color.kt`, `Type.kt`, `Theme.kt`) | Палитра «Пост охраны» (светлая и тёмная темы), семантические роли и табличная моноширинная типографика (`tnum`) |
 | `ShieldCallScreeningService.kt` | `CallScreeningService` (Android 10+) — перехватывает входящий номер без блокировки звонка |

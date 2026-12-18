@@ -35,8 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
-import com.example.callershieldapp.ui.screens.ProtectionScreen
-import com.example.callershieldapp.ui.screens.SettingsScreen
+import com.example.callershieldapp.ui.screens.HomeScreen
 import com.example.callershieldapp.ui.theme.CallerShieldAppTheme
 import kotlinx.coroutines.launch
 
@@ -169,54 +168,53 @@ fun CallerShieldAppRoot(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            ProtectionScreen(
-                    callReady = phoneStateGranted && callScreeningGranted,
-                    notificationsReady = notificationsGranted,
-                    sessionReady = sessionReady,
-                    activeBot = activeBot,
-                    isManualLookupInProgress = isManualLookupInProgress,
-                    onFixPermissions = {
-                        if (!notificationsGranted || !phoneStateGranted) {
-                            onRequestRuntimePermissions()
-                        } else {
-                            onRequestCallScreening()
-                        }
-                    },
-                    onSimulateIncomingCall = { rawPhone ->
-                        if (!notificationsGranted) {
-                            showMessage("Разрешите уведомления, чтобы увидеть карточку звонка")
-                            onRequestRuntimePermissions()
-                        } else {
-                            val targetPhone = PhoneNumbers.normalize(rawPhone)
-                                .ifBlank { "+79991234567" }
-                            IncomingCallCoordinator.simulateIncomingCall(context, targetPhone)
-                        }
-                    },
-                    onManualLookup = { rawPhone ->
-                        if (TelegramConfig.hasUserSessionConfigured(context)) {
-                            isManualLookupInProgress = true
-                            TelegramUserClient.lookupNumber(context, rawPhone) { success, text ->
-                                isManualLookupInProgress = false
-                                val msg = if (success) {
-                                    context.getString(R.string.server_lookup_done_toast, PhoneNumbers.normalize(rawPhone))
-                                } else {
-                                    text
-                                }
-                                showMessage(msg)
-                            }
-                        } else {
-                            showMessage(context.getString(R.string.user_session_missing_message))
-                        }
+            HomeScreen(
+                callReady = phoneStateGranted && callScreeningGranted,
+                notificationsReady = notificationsGranted,
+                sessionReady = sessionReady,
+                activeBot = activeBot,
+                isLookupInProgress = isManualLookupInProgress,
+                phoneStateGranted = phoneStateGranted,
+                callScreeningGranted = callScreeningGranted,
+                onFixPermissions = {
+                    if (!notificationsGranted || !phoneStateGranted) {
+                        onRequestRuntimePermissions()
+                    } else {
+                        onRequestCallScreening()
                     }
-                )
-
-            SettingsScreen(
-                    phoneStateGranted = phoneStateGranted,
-                    notificationsGranted = notificationsGranted,
-                    callScreeningGranted = callScreeningGranted,
-                    onRequestRuntimePermissions = onRequestRuntimePermissions,
-                    onRequestCallScreening = onRequestCallScreening
-                )
+                },
+                onRequestRuntimePermissions = onRequestRuntimePermissions,
+                onRequestCallScreening = onRequestCallScreening,
+                onSessionSaved = { activeBot = TelegramConfig.getUserBotUsername(context) },
+                onLookup = { rawPhone ->
+                    if (TelegramConfig.hasUserSessionConfigured(context)) {
+                        isManualLookupInProgress = true
+                        TelegramUserClient.lookupNumber(context, rawPhone) { success, text ->
+                            isManualLookupInProgress = false
+                            val msg = if (success) {
+                                context.getString(
+                                    R.string.server_lookup_done_toast,
+                                    PhoneNumbers.normalize(rawPhone)
+                                )
+                            } else {
+                                text
+                            }
+                            showMessage(msg)
+                        }
+                    } else {
+                        showMessage(context.getString(R.string.user_session_missing_message))
+                    }
+                },
+                onTestNotification = { rawPhone ->
+                    if (!notificationsGranted) {
+                        showMessage("Разрешите уведомления, чтобы увидеть карточку звонка")
+                        onRequestRuntimePermissions()
+                    } else {
+                        val targetPhone = PhoneNumbers.normalize(rawPhone).ifBlank { "+79991234567" }
+                        IncomingCallCoordinator.simulateIncomingCall(context, targetPhone)
+                    }
+                }
+            )
         }
     }
 }

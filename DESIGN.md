@@ -31,7 +31,7 @@ Implemented in [Type.kt](CallerShieldApp/app/src/main/java/com/example/callershi
 
 Implemented in [MainActivity.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/MainActivity.kt) and [CallerShieldComponents.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/components/CallerShieldComponents.kt):
 
-- **Single screen:** status, quick lookup, and settings scroll together. [ProtectionScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/ProtectionScreen.kt) has `SignalChainCard`, a permission alert, «Тест уведомления», and manual lookup. [SettingsScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/SettingsScreen.kt) continues on the same page with TDLib login and permission rows.
+- **Single screen** ([HomeScreen.kt](CallerShieldApp/app/src/main/java/com/example/callershieldapp/ui/screens/HomeScreen.kt)): status, number check, Telegram sign-in, and permissions. Code and cloud-password fields appear only when Telegram asks for them. A signed-in account collapses to a status line.
 - **Signature Move (`SignalChainCard`):** Deep petrol-slate header card featuring a bespoke Canvas `ShieldMark` and a 3-node live signal chain (**Звонок → Сессия → Бот**) with fixed-width status cells and semantic status dots.
 - **System Integration:** Edge-to-edge layout (`enableEdgeToEdge()`) and `SnackbarHost` for transient feedback.
 
