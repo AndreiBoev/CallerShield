@@ -1,8 +1,8 @@
 package com.example.callershieldapp
 
+import android.os.Build
 import android.telecom.Call
 import android.telecom.CallScreeningService
-import android.util.Log
 
 /**
  * Надёжный источник номера на Android 10+.
@@ -11,23 +11,15 @@ import android.util.Log
 class ShieldCallScreeningService : CallScreeningService() {
 
     override fun onScreenCall(callDetails: Call.Details) {
-        val handle = callDetails.handle
-        val number = handle?.schemeSpecificPart
-        Log.i(TAG, "onScreenCall number=${number ?: "<null>"}")
-        if (!number.isNullOrBlank() && number.any { it.isDigit() }) {
-            IncomingCallCoordinator.onIncomingCall(this, number)
-        }
-        // Не блокируем звонок — только читаем номер для проверки
-        val response = CallResponse.Builder()
-            .setDisallowCall(false)
-            .setRejectCall(false)
-            .setSkipCallLog(false)
-            .setSkipNotification(false)
-            .build()
-        respondToCall(callDetails, response)
-    }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+            callDetails.callDirection != Call.Details.DIRECTION_INCOMING
+        ) return
 
-    companion object {
-        private const val TAG = "ShieldCallScreening"
+        respondToCall(callDetails, CallResponse.Builder().build())
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+
+        val handle = callDetails.handle ?: return
+        if (handle.scheme != "tel") return
+        IncomingCallCoordinator.onIncomingCall(this, handle.schemeSpecificPart, callDetails.creationTimeMillis)
     }
 }

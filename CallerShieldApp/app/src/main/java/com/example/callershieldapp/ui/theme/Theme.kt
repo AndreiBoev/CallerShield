@@ -22,9 +22,7 @@ data class CallerShieldSemanticColors(
     val warningSignal: Color,
     val warningContainer: Color,
     val onWarningContainer: Color,
-    val dangerSignal: Color,
-    val dangerContainer: Color,
-    val onDangerContainer: Color
+    val dangerSignal: Color
 )
 
 private val LightSemanticColors = CallerShieldSemanticColors(
@@ -38,9 +36,7 @@ private val LightSemanticColors = CallerShieldSemanticColors(
     warningSignal = AmberTertiaryLight,
     warningContainer = AmberTertiaryContainerLight,
     onWarningContainer = AmberOnTertiaryContainerLight,
-    dangerSignal = CrimsonErrorLight,
-    dangerContainer = CrimsonErrorContainerLight,
-    onDangerContainer = CrimsonOnErrorContainerLight
+    dangerSignal = CrimsonErrorLight
 )
 
 private val DarkSemanticColors = CallerShieldSemanticColors(
@@ -54,9 +50,7 @@ private val DarkSemanticColors = CallerShieldSemanticColors(
     warningSignal = AmberTertiaryDark,
     warningContainer = AmberTertiaryContainerDark,
     onWarningContainer = AmberOnTertiaryContainerDark,
-    dangerSignal = CrimsonErrorDark,
-    dangerContainer = CrimsonErrorContainerDark,
-    onDangerContainer = CrimsonOnErrorContainerDark
+    dangerSignal = CrimsonErrorDark
 )
 
 val LocalSemanticColors = staticCompositionLocalOf { LightSemanticColors }

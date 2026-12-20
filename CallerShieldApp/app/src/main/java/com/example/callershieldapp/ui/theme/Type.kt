@@ -78,19 +78,3 @@ val Typography = Typography(
         letterSpacing = 0.3.sp
     )
 )
-
-val PhoneMonoStyle = TextStyle(
-    fontFamily = FontFamily.Monospace,
-    fontWeight = FontWeight.SemiBold,
-    fontSize = 16.sp,
-    lineHeight = 22.sp,
-    fontFeatureSettings = "tnum"
-)
-
-val DataMonoStyle = TextStyle(
-    fontFamily = FontFamily.Monospace,
-    fontWeight = FontWeight.Medium,
-    fontSize = 13.sp,
-    lineHeight = 18.sp,
-    fontFeatureSettings = "tnum"
-)

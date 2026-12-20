@@ -8,35 +8,39 @@ android
 
 ## Users
 
-Individual Android smartphone owners receiving calls from unknown numbers who need to decide within 2–5 seconds whether to answer or reject a call, and later review call-lookup history.
+Android phone owners who want to check an unfamiliar caller during ringing or review an incoming call later. Users can opt in to checking saved contacts.
 
 ## Product Purpose
 
-CallerShield identifies unknown incoming callers in real time using OSINT lookups via a connected local or remote web bridge (e.g., Telegram Web bot `@sh433_bot`, without requiring `my.telegram.org` app registration) and displays structured caller identity (name, carrier, region, phonebook tags, interest count) directly in a floating pop-up over the incoming call screen, plus a searchable local history.
+CallerShield gives users a way to send a phone number to a configured Telegram bot from a live call notification, call history, or manual entry. The app shows call status while the phone rings and keeps a local record of incoming calls and missed calls for later review.
 
 ## Positioning
 
-Combines Android's Call Screening (`ROLE_CALL_SCREENING`) and floating call overlay (`SYSTEM_ALERT_WINDOW`) with a self-hosted Telegram Web OSINT bridge so users receive rich structured caller context during live ringing without needing Telegram MTProto developer API keys.
+A native Android caller lookup app that uses Android Call Screening and a TDLib session on the phone. The user decides which number to send and when. The current Android client communicates with Telegram directly using the user's Telegram session and application credentials.
 
 ## Operating Context
 
-Native Android app (Jetpack Compose, Material Design 3, `minSdk = 24` / `targetSdk = 36`) communicating with `server/` (`http://10.0.2.2:8000` on emulator or LAN IP on Wi-Fi). High-stress, one-handed 2–5 second scanning during ringing; calm configuration and history review between calls. Russian UI copy.
+Kotlin, Jetpack Compose, and Material Design 3 with Russian interface text. The main screen serves both a quick response to a call and slower setup or history review between calls. The client targets Android SDK 36, compiles against SDK 36.1, and supports installation from API 26. The call screening role and contact setting are available from Android 10.
 
 ## Capabilities and Constraints
 
-- Live incoming-call floating pop-up (`SYSTEM_ALERT_WINDOW`) over the incoming call screen: auto-lookup on incoming call by default with a toggle in Settings (when off, shows compact card with manual «Проверить» action to save bot quota).
-- Structured parsing of OSINT bot reports (e.g. `@sh433_bot` tree output: phone, carrier, region, name, DOB/age, phonebook tags, banks/messengers/emails, interest count) into scannable summary + expandable full report.
-- Material 3 bottom navigation with 3 destinations: **Защита** (Protection, live status, quick check, and popup preview), **История** (Lookup history and detail sheet), **Настройки** (Server connection, bot username, auto-lookup toggle, permissions, and collapsible «Дополнительно» for optional legacy Bot API DEF/MNP fallback).
-- Strict adherence to Material Design 3, system Back, edge-to-edge insets, light & dark themes, 48dp minimum touch targets, and `sp` font scaling (`font_scale 1.3`).
+- One active incoming-call notification with a manual «Проверить» action. It clears when ringing ends. A missed call creates or increments a separate notification for that number. The same number can have an incoming and a missed notification at the same time.
+- Up to 47 missed-call cards are shown individually. When space runs out, a summary opens the full local list. Android call-state events can make a rejected call look like a missed one. Ambiguous changes, such as call waiting, do not increase the missed count.
+- Local incoming-call history with the latest three entries on Home and up to 100 entries in the full list. Each entry can be checked independently and shows the number, time, and known outcome.
+- «Проверять номера контактов» is off by default. When enabled with contacts access, known contacts can appear in notifications and history, with the contact's display name shown under the number in history.
+- Manual lookup and Telegram account setup share international phone input. The field recognizes a typed country code, formats as the user types, cleans pasted numbers, and offers a searchable country picker. Faint zero placeholders show available positions and are excluded from the value sent.
+- Users supply a Telegram `api_id`, `api_hash`, and the bot username. The current UI confirms that a reply arrived. Call history stays in the app's local database.
 
 ## Evidence on Hand
 
-- Live OSINT report structure from `@sh433_bot` (`├ Телефон`, `├ Оператор`, `├ Регион`, `└ Страна`, `Основные данные`, `ФИО`, `Дата рождения`, `Телефонные книги`, `Мобильный банк`, `Telegram`, `E-mail`, `ИНН`, `Интересовались этим`).
-- Working Python FastAPI + Playwright web bridge (`server/`) and booted Android emulator `CallerShield_API36` (`emulator-5554`).
+- The Android client built successfully with lint and JVM tests for call lifecycle and international phone input.
+- The main app was installed on an HONOR 200 Pro with Android 16. The country picker and progressive number formatting were checked in both manual lookup and Telegram account setup.
+- The `server/`, `demo/`, `docs/`, and `DESIGN.md` files supplied by the prior web-bridge version remain available as reference for that implementation.
 
 ## Product Principles
 
-1. **Glanceable in 2 seconds during a live ring:** lead with caller identity, carrier/region, and key tags; never obscure Answer/Decline controls.
-2. **Honest live status:** permissions, overlay readiness, server reachability, and Telegram Web auth state visible at a glance without digging.
-3. **Respect user quota & privacy:** configurable auto-lookup toggle, local-only history storage, clear loading/error states.
-4. **Native Android craft:** Material 3 color/type/shape roles, tonal surfaces, bottom navigation, edge-to-edge insets, and full light/dark theme parity.
+1. **Keep the call controls clear.** Show a concise native notification while ringing and let the user choose whether to check it.
+2. **Use the number the user can see.** A call, history row, or manual field supplies its own number to the check action.
+3. **Keep local history predictable.** Preserve previous missed calls across new calls and group repeat misses by number. Record only calls whose numbers the app can establish.
+4. **Honor the user's contact setting.** Request contacts access when needed and use that setting for history and notification eligibility.
+5. **Use native Android controls.** Keep Material 3 components, accessible touch targets, system Back, and support for light and dark themes.

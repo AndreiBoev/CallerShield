@@ -1,37 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <!-- Android 10+: без READ_CALL_LOG EXTRA_INCOMING_NUMBER приходит пустым -->
-    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
-    <!-- Android 11+: видимость пакетов Telegram для открытия чата с OSINT-ботом -->
-    <queries>
-        <package android:name="org.telegram.messenger" />
-        <package android:name="org.telegram.messenger.web" />
-        <package android:name="org.thunderdog.challegram" />
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="https" android:host="t.me" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <data android:scheme="tg" />
-        </intent>
-    </queries>
 
     <application
-        android:name=".CallShieldApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.CallerShieldApp">
@@ -47,19 +27,18 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".MissedCallsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".CallHistoryActivity"
+            android:exported="false" />
+        <activity
             android:name=".CheckActionActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-        <receiver
-            android:name=".CheckActionReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.example.callershieldapp.ACTION_CHECK" />
-            </intent-filter>
-        </receiver>
         <service
             android:name=".ShieldCallScreeningService"
             android:exported="true"
@@ -68,6 +47,16 @@
                 <action android:name="android.telecom.CallScreeningService" />
             </intent-filter>
         </service>
+        <receiver
+            android:name=".CallReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".MissedNotificationDismissReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>
