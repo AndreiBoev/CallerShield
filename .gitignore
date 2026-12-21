@@ -14,14 +14,6 @@ CallerShieldApp/build/
 CallerShieldApp/app/build/
 CallerShieldApp/.idea/
 
-# Python server virtual environment, Telegram Web session, caches
-server/.venv/
-server/.telegram_profile/
-server/__pycache__/
-server/**/__pycache__/
-server/.pytest_cache/
-*.pyc
-
 # Local design tooling & OS files
 .impeccable/
 .DS_Store
